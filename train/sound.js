@@ -70,6 +70,7 @@ var Sound = (function () {
     fetchBytes('ride.mp3', function (bytes) {
       decode(bytes, function (b) {
         bed = ac.createBufferSource(); bed.buffer = b; bed.loop = true; bed.connect(out); bed.start(0);
+        quietly(function () { return ac.resume(); }); // it may be resting
       });
     });
   }
