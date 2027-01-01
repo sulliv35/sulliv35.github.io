@@ -350,7 +350,6 @@
     var half = Math.floor(turn / Math.PI);
     if (half !== lastHalf) { lastHalf = half; puff(0.42, 130); }
     pollPads();
-    if (started) Sound.chug(SPEED.track * pace / 50 / TAU * 3, 0.8 + swell * 0.25);
 
     ctx.drawImage(sky, 0, 0);
     drawClouds(clock);
@@ -369,7 +368,7 @@
     frames++;
     if (now - since >= 2000) {
       var fps = frames * 1000 / (now - since);
-      stats.textContent = 'v6 | ' + Math.round(fps) + ' fps | ' + Math.round(H * S) + 'p | ' + lastKey + ' | sound ' + Sound.status();
+      stats.textContent = 'v7 | ' + Math.round(fps) + ' fps | ' + Math.round(H * S) + 'p | ' + lastKey + ' | sound ' + Sound.status();
       slow = fps < 33 ? slow + 1 : 0;
       if (slow >= 2 && S > 0.7) { setQuality(2 / 3); slow = 0; } // too slow: drop to 720p
       frames = 0; since = now;
