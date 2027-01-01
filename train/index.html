@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Choo Choo Train</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #8ccdea; cursor: none;
+  -webkit-user-select: none; user-select: none; touch-action: none; }
+#game { position: absolute; top: 50%; left: 50%; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); }
+#title { position: absolute; top: 7%; left: 0; width: 100%; text-align: center;
+  font-family: "Arial Rounded MT Bold", "Nunito", "SamsungOneUI", "Trebuchet MS", sans-serif; font-weight: 700;
+  transition: opacity .6s; }
+#title h1 { margin: 0; font-size: 11vh; line-height: 1.1; color: #d14b42;
+  text-shadow: .4vh 0 0 #fff8e7, -.4vh 0 0 #fff8e7, 0 .4vh 0 #fff8e7, 0 -.4vh 0 #fff8e7, .3vh .3vh 0 #fff8e7, -.3vh .3vh 0 #fff8e7, .3vh -.3vh 0 #fff8e7, -.3vh -.3vh 0 #fff8e7; }
+#title p { display: inline-block; margin: 2.5vh 0 0; padding: 1.4vh 4vh; font-size: 4.2vh; color: #33384d;
+  background: #ffd166; border-radius: 6vh; }
+#title.gone { opacity: 0; }
+#stats { position: absolute; right: 1.2vh; top: 1vh; font: 2.2vh sans-serif; color: #33384d; opacity: .6; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="title"><h1>Choo Choo Train</h1><p>Press OK to start</p></div>
+<div id="stats"></div>
+<script src="art.js"></script>
+<script src="sound.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
