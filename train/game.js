@@ -6,11 +6,20 @@
   var onTV = /Tizen|SMART-TV|SmartTV/i.test(navigator.userAgent);
   var A, S;
 
+  // Sky and sun never change, so they are baked into one picture at the exact screen size.
+  var sky = document.createElement('canvas');
+  function paintSky() {
+    sky.width = canvas.width; sky.height = Math.ceil(650 * S);
+    var g = sky.getContext('2d', { alpha: false });
+    g.drawImage(A.sky.c, 0, 0, sky.width, A.sky.c.height);
+    g.drawImage(A.sun.c, Math.round((W * 0.16 - 160) * S), Math.round(30 * S));
+  }
   function resize() {
     var w = window.innerWidth, h = window.innerHeight, aspect = Math.max(1.34, Math.min(2.4, w / h));
     W = Math.round(H * aspect);
     canvas.width = Math.round(W * S); canvas.height = Math.round(H * S);
     var k = Math.min(w / W, h / H);
+    paintSky();
     canvas.style.width = Math.ceil(W * k) + 'px'; canvas.style.height = Math.ceil(H * k) + 'px';
   }
   function setQuality(scale) { S = scale; A = Art.build(S); resize(); }
@@ -104,7 +113,7 @@
     for (var i = 0; i < clouds.length; i++) {
       var c = clouds[i], x = (c[0] - t * (9 + c[2] * 2)) % 2900;
       if (x < -340) x += 2900;
-      if (x < W) pose(A.clouds[c[2]], x, c[1], 0, 1, 1);
+      if (x < W) blit(A.clouds[c[2]], x, c[1]);
     }
   }
 
@@ -125,15 +134,15 @@
       var cx = x + i * 315; y = sway(i * 1.9);
       blit(A.coachBack, cx + 8, y - 184);
       for (j = 0; j < 3; j++) rider(RIDERS[i][j], cx + 58 + j * 92, y - 100, t, i * 3 + j * 1.3);
-      pose(A.coaches[i], cx, y, 0, 1, 1);
+      blit(A.coaches[i], cx, y);
       [48, 112, 190, 254].forEach(function (w) { wheelAt(A.small, 28, cx + w); });
     }
-    var tx = x + 630; pose(A.tender, tx, sway(4), 0, 1, 1);
+    var tx = x + 630; blit(A.tender, tx, sway(4));
     wheelAt(A.small, 28, tx + 48); wheelAt(A.small, 28, tx + 142);
     var ex = x + 834, k = Math.sin(kick * Math.PI) * 9;
     y = sway(5.5) - k;
     blit(A.cabBack, ex + 33, y - 244); rider('bear', ex + 88, y - 160, t, 2);
-    pose(A.engine, ex, y, 0, 1, 1);
+    blit(A.engine, ex, y);
     wheelAt(A.big, 50, ex + 92); wheelAt(A.big, 50, ex + 216);
     wheelAt(A.small, 28, ex + 306); wheelAt(A.small, 28, ex + 368);
     // connecting rod
@@ -168,14 +177,29 @@
 
   /* ---- input: every button the page can see is the choo-choo button ---- */
   var started = false, clock = 0, lastPress = -9, lastChoo = -9, lastKey = '-';
+  // Asked on every press, because the remote's Return button drops out of full screen.
+  var fullHeight = 0;
+  function quietly(run) {
+    try { var done = run(); if (done && done.catch) done.catch(function () {}); } catch (e) { /* stays as it is */ }
+  }
+  function goFull() {
+    var el = document.documentElement, ask = el.requestFullscreen || el.webkitRequestFullscreen;
+    var leave = document.exitFullscreen || document.webkitExitFullscreen;
+    if (!ask) return;
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      // The address bar is back although the browser still claims full screen: clear that, then ask again.
+      if (window.innerHeight >= fullHeight) { fullHeight = window.innerHeight; return; }
+      if (leave) quietly(function () { return leave.call(document); });
+    }
+    quietly(function () { return ask.call(el); });
+  }
   function press(what) {
     lastKey = what;
     Sound.start();
+    if (onTV) goFull();
     if (!started) {
       started = true; title.className = 'gone';
       setTimeout(function () { title.style.display = 'none'; }, 700);
-      var el = document.documentElement, full = el.requestFullscreen || el.webkitRequestFullscreen;
-      if (full && onTV) { try { var done = full.call(el); if (done && done.catch) done.catch(function () {}); } catch (e) { /* stays windowed */ } }
       if (onTV) history.pushState(1, '');
     }
     if (clock - lastPress < 0.15) return; // one physical press can arrive as key + click
@@ -225,8 +249,7 @@
     pollPads();
     if (started) Sound.chug(SPEED.track * pace / 50 / TAU * 3, 0.8 + swell * 0.25);
 
-    ctx.drawImage(A.sky.c, 0, 0, canvas.width, A.sky.c.height);
-    blit(A.sun, W * 0.16, 190);
+    ctx.drawImage(sky, 0, 0);
     drawClouds(clock);
     scroll(A.farHills, dist * SPEED.far);
     scroll(A.nearHills, dist * SPEED.near);

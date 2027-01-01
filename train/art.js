@@ -170,7 +170,7 @@ var Art = (function () {
       var s = sprite(TILE, h, 0, 0, function (g) { g.translate(0, -y); draw(g); });
       s.y = y; return s;
     }
-    A.farHills = strip(340, 270, function (g) {
+    A.farHills = strip(340, 228, function (g) {
       land(g, '#b4d9d0', ridge(420, 38, 2, 20, 5, 1), 610);
       land(g, '#a3d0bd', ridge(478, 34, 3, 14, 7, 4), 610);
     });
