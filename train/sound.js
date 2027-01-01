@@ -3,7 +3,7 @@
 var Sound = (function () {
   'use strict';
   var LOOP = 101.0526, MUSIC = 0.4; // LOOP: see tools/make_music.py
-  var ac, out, tune, noise, music, loading, checking, stuck, nextChuff = 0, nextTune = 0, beat = 0, restarts = 0, napping;
+  var ac, out, tune, noise, music, loading, checking, stuck, nextChuff = 0, nextTune = 0, beat = 0, restarts = 0, napping, muted = false, asleep = false;
 
   // Must first be called from a button press: browsers keep pages silent until then.
   function start() {
@@ -12,12 +12,13 @@ var Sound = (function () {
     wake();
     checkSoon();
   }
+  function level() { return muted || asleep ? 0 : 0.8; }
   function open() {
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ac = new AC(); nextChuff = 0; nextTune = 0;
     var squash = ac.createDynamicsCompressor();
-    out = ac.createGain(); out.gain.value = 0.8;
+    out = ac.createGain(); out.gain.value = level();
     tune = ac.createGain(); tune.gain.value = MUSIC; tune.connect(out);
     out.connect(squash); squash.connect(ac.destination);
     if (!noise) {
@@ -118,15 +119,21 @@ var Sound = (function () {
   // Hidden pages go quiet, but the sound device is only let go after a good while:
   // the TV briefly hides the page when it leaves full screen.
   function sleep(yes) {
+    asleep = yes;
     if (!ac) return;
     clearTimeout(napping);
-    out.gain.setTargetAtTime(yes ? 0 : 0.8, ac.currentTime, 0.05);
+    out.gain.setTargetAtTime(level(), ac.currentTime, 0.05);
     if (yes) napping = setTimeout(function () { ac.suspend(); }, 60000);
     else { wake(); checkSoon(); }
+  }
+  function mute() {
+    muted = !muted;
+    if (ac) out.gain.setTargetAtTime(level(), ac.currentTime, 0.02);
+    return muted;
   }
   function status() {
     return !ac ? 'off' : (stuck ? 'stuck' : ac.state) + (music ? '' : ' no music') + (restarts ? ' x' + restarts : '');
   }
 
-  return { start: start, chug: chug, choo: choo, sleep: sleep, status: status };
+  return { start: start, chug: chug, choo: choo, sleep: sleep, mute: mute, status: status };
 })();

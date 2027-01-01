@@ -293,6 +293,23 @@
     if (clock - lastChoo > 1.5) { lastChoo = clock; tootUntil = clock + 1.4; kick = 1; burst = 15; Sound.choo(); }
     else puff(0.8, 210); // button mashing still gets a little puff
   }
+  // On a computer only: a sound button, the M and Esc keys, and silence when you click away.
+  if (!onTV) {
+    var button = document.getElementById('mute');
+    var toggle = function () { button.textContent = Sound.mute() ? 'Sound on' : 'Sound off'; };
+    button.style.display = 'block'; document.documentElement.style.cursor = document.body.style.cursor = 'auto';
+    ['mousedown', 'touchend', 'click'].forEach(function (type) {
+      button.addEventListener(type, function (e) {
+        e.stopPropagation(); if (type === 'click') { toggle(); button.blur(); }
+      });
+    });
+    window.addEventListener('keydown', function (e) {
+      if (e.keyCode !== 77 && e.keyCode !== 27) return;
+      e.stopImmediatePropagation(); if (!e.repeat) toggle();
+    });
+    window.addEventListener('blur', function () { Sound.sleep(true); });
+    window.addEventListener('focus', function () { Sound.sleep(document.hidden); });
+  }
   window.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey || e.keyCode === 27 || (e.keyCode >= 112 && e.keyCode <= 123)) return;
     e.preventDefault(); if (!e.repeat) press('key ' + e.keyCode);

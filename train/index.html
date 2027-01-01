@@ -18,14 +18,17 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8ccdea; cur
   background: #ffd166; border-radius: 6vh; }
 #title.gone { opacity: 0; }
 #stats { position: absolute; right: 1.2vh; top: 1vh; font: 2.2vh sans-serif; color: #33384d; opacity: .6; }
+#mute { display: none; position: absolute; left: 1.5vh; top: 1.5vh; padding: 1.2vh 2.4vh; border: 0; border-radius: 4vh;
+  font: 700 16px sans-serif; color: #33384d; background: #ffd166; cursor: pointer; }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 <div id="title"><h1>Choo Choo Train</h1><p>Press OK to start</p></div>
 <div id="stats"></div>
-<script src="art.js?v=3"></script>
-<script src="sound.js?v=3"></script>
-<script src="game.js?v=3"></script>
+<button id="mute" type="button">Sound off</button>
+<script src="art.js?v=4"></script>
+<script src="sound.js?v=4"></script>
+<script src="game.js?v=4"></script>
 </body>
 </html>
