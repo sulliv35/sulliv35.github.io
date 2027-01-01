@@ -2,7 +2,7 @@
    this game by tools/make_music.py, so nothing needs a licence. */
 var Sound = (function () {
   'use strict';
-  var LOOP = 101.0526, MUSIC = 0.4; // LOOP: see tools/make_music.py
+  var LOOP = 101.0526, MUSIC = 0.4, CHUG = 0.7; // LOOP: see tools/make_music.py
   var ac, out, tune, noise, music, loading, checking, stuck, nextChuff = 0, nextTune = 0, beat = 0, restarts = 0, napping, muted = false, asleep = false;
 
   // Must first be called from a button press: browsers keep pages silent until then.
@@ -78,6 +78,7 @@ var Sound = (function () {
   // Keep the soft chuff-chuff queued slightly ahead, so a slow frame can't upset the rhythm.
   function chug(chuffsPerSecond, loud) {
     playMusic();
+    loud *= CHUG;
     if (!ac || ac.state !== 'running') return;
     var now = ac.currentTime;
     if (nextChuff < now) nextChuff = now + 0.03;
