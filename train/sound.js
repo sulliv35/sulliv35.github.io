@@ -1,22 +1,67 @@
-/* Every sound is generated here, so there are no audio files to load or license. */
+/* The chugging and whistle are generated here. The music is music.mp3, composed for
+   this game by tools/make_music.py, so nothing needs a licence. */
 var Sound = (function () {
   'use strict';
-  var ac, out, noise, nextChuff = 0, beat = 0;
+  var LOOP = 101.0526, MUSIC = 0.4; // LOOP: see tools/make_music.py
+  var ac, out, tune, noise, music, loading, checking, stuck, nextChuff = 0, nextTune = 0, beat = 0, restarts = 0, napping;
 
   // Must first be called from a button press: browsers keep pages silent until then.
   function start() {
-    if (!ac) {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      ac = new AC();
-      var squash = ac.createDynamicsCompressor();
-      out = ac.createGain(); out.gain.value = 0.8;
-      out.connect(squash); squash.connect(ac.destination);
+    if (ac && ac.state === 'closed') ac = null;
+    if (!ac) open();
+    wake();
+    checkSoon();
+  }
+  function open() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ac = new AC(); nextChuff = 0; nextTune = 0;
+    var squash = ac.createDynamicsCompressor();
+    out = ac.createGain(); out.gain.value = 0.8;
+    tune = ac.createGain(); tune.gain.value = MUSIC; tune.connect(out);
+    out.connect(squash); squash.connect(ac.destination);
+    if (!noise) {
       noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
       var d = noise.getChannelData(0);
       for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
-    if (ac.state === 'suspended' && !document.hidden) ac.resume();
+    if (!music && !loading) loadMusic();
+  }
+  function wake() {
+    if (!ac || ac.state === 'running') return;
+    var p = ac.resume(); if (p && p.catch) p.catch(function () {});
+  }
+  // Leaving full screen can leave the TV's sound stuck. If the audio clock is not
+  // moving shortly after a press, throw the old audio away and start afresh.
+  function checkSoon() {
+    if (checking || !ac) return;
+    checking = true;
+    var which = ac, was = ac.currentTime;
+    setTimeout(function () {
+      checking = false;
+      if (ac !== which || document.hidden) return;
+      stuck = ac.currentTime === was;
+      if (stuck) { try { var p = ac.close(); if (p && p.catch) p.catch(function () {}); } catch (e) { /* already gone */ } open(); wake(); restarts++; stuck = false; }
+    }, 600);
+  }
+
+  function loadMusic() {
+    loading = true;
+    var r = new XMLHttpRequest();
+    r.open('GET', 'music.mp3'); r.responseType = 'arraybuffer';
+    r.onload = function () {
+      if (!r.response || !r.response.byteLength) { loading = false; return; }
+      var done = ac.decodeAudioData(r.response, function (b) { music = b; loading = false; }, function () { loading = false; });
+      if (done && done.catch) done.catch(function () {});
+    };
+    r.onerror = function () { loading = false; };
+    r.send();
+  }
+  // Each pass starts while the last one is still ringing out, so there is no seam.
+  function playMusic() {
+    if (!music || !ac || ac.state !== 'running' || ac.currentTime < nextTune - 0.5) return;
+    var s = ac.createBufferSource(), t = Math.max(ac.currentTime + 0.1, nextTune);
+    s.buffer = music; s.connect(tune); s.start(t); nextTune = t + LOOP;
   }
 
   function hiss(t, len, type, freq, q, vol, attack) {
@@ -31,6 +76,7 @@ var Sound = (function () {
 
   // Keep the soft chuff-chuff queued slightly ahead, so a slow frame can't upset the rhythm.
   function chug(chuffsPerSecond, loud) {
+    playMusic();
     if (!ac || ac.state !== 'running') return;
     var now = ac.currentTime;
     if (nextChuff < now) nextChuff = now + 0.03;
@@ -65,8 +111,22 @@ var Sound = (function () {
     if (!ac) return;
     var t = ac.currentTime + 0.02;
     blow(t, 0.38); blow(t + 0.48, 0.85);
+    // dip the music under the whistle
+    tune.gain.cancelScheduledValues(t);
+    tune.gain.setTargetAtTime(MUSIC * 0.35, t, 0.06); tune.gain.setTargetAtTime(MUSIC, t + 1.35, 0.5);
   }
-  function sleep(yes) { if (ac) { if (yes) ac.suspend(); else ac.resume(); } }
+  // Hidden pages go quiet, but the sound device is only let go after a good while:
+  // the TV briefly hides the page when it leaves full screen.
+  function sleep(yes) {
+    if (!ac) return;
+    clearTimeout(napping);
+    out.gain.setTargetAtTime(yes ? 0 : 0.8, ac.currentTime, 0.05);
+    if (yes) napping = setTimeout(function () { ac.suspend(); }, 60000);
+    else { wake(); checkSoon(); }
+  }
+  function status() {
+    return !ac ? 'off' : (stuck ? 'stuck' : ac.state) + (music ? '' : ' no music') + (restarts ? ' x' + restarts : '');
+  }
 
-  return { start: start, chug: chug, choo: choo, sleep: sleep };
+  return { start: start, chug: chug, choo: choo, sleep: sleep, status: status };
 })();

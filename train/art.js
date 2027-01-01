@@ -124,8 +124,10 @@ var Art = (function () {
     });
   }
 
-  function tree(kind) {
-    return sprite(220, 290, 110, 276, function (g) {
+  function tree(kind, size) {
+    var z = size || 1;
+    return sprite(220 * z, 290 * z, 110 * z, 276 * z, function (g) {
+      g.scale(z, z);
       oval(g, 'rgba(50,90,50,.16)', 0, 0, 62, 10);
       if (kind === 0) {
         path(g, '#9a6b45', 'M-11 0 L-7 -110 L7 -110 L13 0Z'); line(g, '#9a6b45', 8, [0, -80, 26, -120]);
@@ -134,6 +136,20 @@ var Art = (function () {
       } else if (kind === 1) {
         path(g, '#8f6341', 'M-8 0 L-6 -80 L6 -80 L9 0Z');
         oval(g, '#4f9a63', 0, -140, 42, 92); oval(g, '#67ae74', -9, -158, 24, 60);
+      } else if (kind === 3) { // blossom
+        path(g, '#8f6341', 'M-9 0 L-6 -90 L6 -90 L10 0Z');
+        oval(g, '#f0a3b6', -34, -126, 46, 40); oval(g, '#f0a3b6', 36, -124, 46, 40); oval(g, '#f0a3b6', 0, -162, 54, 48);
+        oval(g, '#f8c3cf', -12, -172, 36, 28); oval(g, '#f8c3cf', -40, -134, 24, 17); oval(g, '#f8c3cf', 36, -134, 24, 16);
+      } else if (kind === 4) { // pine
+        box(g, '#7d563c', -8, -50, 16, 50, 3);
+        [[-34, 74, 84], [-92, 62, 78], [-146, 48, 74], [-194, 33, 62]].forEach(function (p, n) {
+          path(g, n % 2 ? '#3f8159' : '#387650', 'M' + -p[1] + ' ' + p[0] + ' Q-14 ' + (p[0] - p[2] * 0.45) + ' 0 ' + (p[0] - p[2]) + ' Q14 ' + (p[0] - p[2] * 0.45) + ' ' + p[1] + ' ' + p[0] + ' Q0 ' + (p[0] + 15) + ' ' + -p[1] + ' ' + p[0] + 'Z');
+          path(g, '#559a6c', 'M' + -p[1] * 0.72 + ' ' + (p[0] - 5) + ' Q-14 ' + (p[0] - p[2] * 0.5) + ' -3 ' + (p[0] - p[2] * 0.86) + ' Q-10 ' + (p[0] - p[2] * 0.3) + ' ' + -p[1] * 0.3 + ' ' + (p[0] + 1) + 'Z');
+        });
+      } else if (kind === 5) { // birch
+        path(g, '#f1ece2', 'M-8 0 L-6 -150 L5 -150 L8 0Z');
+        [-20, -48, -70, -98].forEach(function (y, n) { box(g, '#8b8577', n % 2 ? -1 : -7, y, 8, 4, 2); });
+        oval(g, '#8fbf5c', 0, -168, 46, 74); oval(g, '#a9d170', -10, -184, 26, 46);
       } else {
         path(g, '#9a6b45', 'M-10 0 L-7 -80 L7 -80 L11 0Z');
         oval(g, '#6fae4e', 0, -124, 76, 66); oval(g, '#86c25e', -14, -138, 50, 42);
@@ -151,7 +167,7 @@ var Art = (function () {
     A.sky = sprite(64, 700, 0, 0, function (g) {
       var q = g.createLinearGradient(0, 0, 0, 620);
       q.addColorStop(0, '#7cc6e8'); q.addColorStop(0.6, '#bfe5ee'); q.addColorStop(1, '#fdf0d3');
-      g.fillStyle = q; g.fillRect(0, 0, 64, 700);
+      g.fillStyle = q; g.fillRect(0, 0, 80, 720); // past the edge, so stretching it shows no dark rim
     });
     A.sun = sprite(320, 320, 160, 160, function (g) {
       oval(g, 'rgba(255,240,190,.28)', 0, 0, 156); oval(g, 'rgba(255,236,170,.4)', 0, 0, 116); oval(g, '#ffe08a', 0, 0, 78);
@@ -188,28 +204,98 @@ var Art = (function () {
         });
       })(r() * TILE, r());
     });
-    A.fieldA = strip(560, 130, function (g) {
-      var f = ridge(584, 9, 2, 4, 5, 0.6);
-      land(g, '#b3d877', f, 690);
+    /* Ground that differs by area: 0 farm, 1 meadow, 2 forest. The outline is the same
+       in all three, so they can be blended into each other. */
+    function bloom(g, x, y, r, petal, mid) {
+      for (var q = 0; q < 5; q++) oval(g, petal, x + Math.cos(q * 1.257) * r, y + Math.sin(q * 1.257) * r, r * 0.8);
+      oval(g, mid, x, y, r * 0.7);
+    }
+    function scatter(g, n, seed, draw) {
+      var q = seeded(seed);
+      for (var m = 0; m < n; m++) (function (x, u, v) { wrap(g, x, function () { draw(u, v); }); })(q() * TILE, q(), q());
+    }
+    var HUES = ['#fff8e7', '#ffd95c', '#f58fa0', '#b79be0', '#f2735f'];
+    function fern(g, h, col) {
+      for (var m = -3; m <= 3; m++) path(g, col, 'M-4 1086 Q' + (m * 9) + ' ' + (1060 - h) + ' ' + (m * 21) + ' ' + (1052 - h + Math.abs(m) * 11) + ' Q' + (m * 11 + 6) + ' ' + (1070 - h) + ' 6 1086Z');
+    }
+    function toadstool(g, x, y, k) {
+      box(g, '#fff3df', x - 5 * k, y - 20 * k, 10 * k, 20 * k, 4 * k);
+      path(g, '#e2574c', 'M' + (x - 18 * k) + ' ' + (y - 17 * k) + ' Q' + (x - 16 * k) + ' ' + (y - 40 * k) + ' ' + x + ' ' + (y - 40 * k) + ' Q' + (x + 16 * k) + ' ' + (y - 40 * k) + ' ' + (x + 18 * k) + ' ' + (y - 17 * k) + 'Z');
+      oval(g, '#fff8e7', x - 7 * k, y - 27 * k, 3.4 * k); oval(g, '#fff8e7', x + 5 * k, y - 32 * k, 3 * k); oval(g, '#fff8e7', x + 9 * k, y - 23 * k, 2.4 * k);
+    }
+
+    function fieldA(area) { return function (g) {
+      land(g, ['#b3d877', '#b9e07c', '#7fb568'][area], ridge(584, 9, 2, 4, 5, 0.6), 690);
       g.save(); g.globalCompositeOperation = 'source-atop';
-      [[300, '#e9cf74', '#d9b95c'], [1180, '#c9a877', '#b18c5d'], [1700, '#9fcd68', '#8cbd5a']].forEach(function (p) {
+      if (area === 0) [[300, '#e9cf74', '#d9b95c'], [1180, '#c9a877', '#b18c5d'], [1700, '#9fcd68', '#8cbd5a']].forEach(function (p) {
         wrap(g, p[0], function () {
           poly(g, p[1], [-170, 570, 190, 570, 300, 690, -260, 690]);
-          for (var j = -6; j <= 6; j++) line(g, p[2], 5, [j * 27 + 10, 570, j * 42 + 20, 694]);
+          for (var m = -6; m <= 6; m++) line(g, p[2], 5, [m * 27 + 10, 570, m * 42 + 20, 694]);
         });
       });
+      else scatter(g, area === 1 ? 9 : 14, 21 + area, function (u, v) {
+        oval(g, area === 1 ? ['#c9e98f', '#a8d56c', '#d3e694'][Math.floor(u * 3)] : ['#74aa60', '#8abd6f'][Math.floor(u * 2)], 0, 612 + v * 40, 130 + u * 90, 16);
+      });
+      if (area === 1) scatter(g, 120, 8, function (u, v) { oval(g, HUES[Math.floor(u * 5)], 0, 594 + v * 56, 3 + v * 1.5); });
       g.restore();
-    });
-    A.fieldB = strip(625, 300, function (g) {
-      land(g, '#93c95f', ridge(642, 7, 3, 3, 8, 2), 925);
-      land(g, '#8cc45a', ridge(772, 16, 2, 7, 5, 3), 925); land(g, '#86bf55', ridge(846, 10, 3, 6, 4, 1), 925); r = seeded(5);
-      for (i = 0; i < 90; i++) (function (x, y, q) {
+    }; }
+    function fieldB(area) { return function (g) {
+      var c = [['#93c95f', '#8cc45a', '#86bf55', '#7ab24d'], ['#9dd665', '#95cf5f', '#8ec859', '#7db84c'], ['#6ba65a', '#639e54', '#5c964e', '#4d8643']][area];
+      land(g, c[0], ridge(642, 7, 3, 3, 8, 2), 925); land(g, c[1], ridge(772, 16, 2, 7, 5, 3), 925); land(g, c[2], ridge(846, 10, 3, 6, 4, 1), 925);
+      scatter(g, area === 1 ? 190 : 90, 5, function (u, v) {
+        var y = 672 + u * 230;
+        if (v < (area === 1 ? 0.3 : 0.6)) line(g, c[3], 4, [-7, y - 9, 0, y, 1, y - 13, 1, y, 8, y - 8]);
+        else if (area === 0) { oval(g, v < 0.8 ? '#fff8e7' : '#ffd95c', 0, y, 5); oval(g, '#f2b33d', 0, y, 2); }
+        else if (area === 1) bloom(g, 0, y, 3.5 + u * 2.5, HUES[Math.floor(v * 997) % 5], v > 0.6 ? '#ffe9a8' : '#f2b33d');
+        else if (v < 0.9) oval(g, v < 0.75 ? '#7fb765' : '#558e49', 0, y, 26, 6);
+        else toadstool(g, 0, y, 0.55 + u * 0.3);
+      });
+    }; }
+    function front(area) { return function (g) {
+      var c = [['#64a94c', '#4f9142', '#5a9f49'], ['#72b852', '#5da246', '#67ae4c'], ['#478244', '#376b3a', '#3f7740']][area];
+      land(g, c[0], ridge(1030, 8, 3, 4, 9, 1), 1084);
+      if (area !== 1) { r = seeded(31); for (i = 0; i < 9; i++) (function (x, k) {
         wrap(g, x, function () {
-          if (q < 0.6) { line(g, '#7ab24d', 4, [-7, y - 9, 0, y, 1, y - 13, 1, y, 8, y - 8]); }
-          else { oval(g, q < 0.8 ? '#fff8e7' : '#ffd95c', 0, y, 5); oval(g, '#f2b33d', 0, y, 2); }
+          oval(g, c[1], -40, 1060, 42 * k, 40 * k); oval(g, c[1], 42, 1062, 44 * k, 36 * k); oval(g, c[2], 0, 1050, 52 * k, 50 * k);
         });
-      })(r() * TILE, 672 + r() * 230, r());
-    });
+      })((i + r() * 0.6) * TILE / 9, 0.8 + r() * 0.4); }
+      if (area === 2) {
+        scatter(g, 26, 14, function (u, v) { fern(g, u * 16, v > 0.5 ? '#5a9a4e' : '#4d8a48'); });
+        scatter(g, 7, 90, function (u) { toadstool(g, 0, 1066, 1 + u * 0.4); });
+        return;
+      }
+      scatter(g, area ? 110 : 70, 33, function (u, v) {
+        var h = u * 22;
+        path(g, c[2], 'M-14 1084 Q-12 ' + (1060 - h) + ' -20 ' + (1046 - h) + ' Q-2 ' + (1056 - h) + ' 0 1070 Q4 ' + (1046 - h) + ' 12 ' + (1036 - h) + ' Q10 1060 14 1084Z');
+        if (v > (area ? 0.4 : 0.68)) {
+          line(g, c[1], 4, [24, 1080, 26, 1038 - h]);
+          bloom(g, 26, 1036 - h, 8, area ? HUES[Math.floor(v * 997) % 5] : v > 0.84 ? '#fff8e7' : '#f58fa0', '#ffd166');
+        }
+      });
+    }; }
+    // For each area: its own tile, and a tile that melts from it into the next area.
+    function areas(y, h, make) {
+      var plain = [0, 1, 2].map(function (n) { return strip(y, h, make(n)); });
+      var melt = plain.map(function (from, n) {
+        var mask = strip(y, h, function (g) {
+          var q = g.createLinearGradient(TILE * 0.3, 0, TILE * 0.7, 0);
+          q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, '#000');
+          g.fillStyle = q; g.fillRect(0, y, TILE, h);
+          g.globalCompositeOperation = 'source-in'; g.drawImage(plain[(n + 1) % 3].c, 0, y, TILE, h);
+        });
+        return strip(y, h, function (g) {
+          // fade the old tile out by the same amount, adding the two so the land stays solid
+          var q = g.createLinearGradient(TILE * 0.3, 0, TILE * 0.7, 0);
+          q.addColorStop(0, '#000'); q.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = q; g.fillRect(0, y, TILE, h);
+          g.globalCompositeOperation = 'source-in'; g.drawImage(from.c, 0, y, TILE, h);
+          g.globalCompositeOperation = 'lighter'; g.drawImage(mask.c, 0, y, TILE, h);
+        });
+      });
+      return { y: y, plain: plain, melt: melt };
+    }
+    A.fieldA = areas(560, 130, fieldA);
+    A.fieldB = areas(625, 300, fieldB);
     A.track = strip(900, 160, function (g) {
       g.fillStyle = '#cdb089'; g.fillRect(0, 912, TILE, 148);
       r = seeded(9);
@@ -219,24 +305,7 @@ var Art = (function () {
       g.fillStyle = '#7c8296'; g.fillRect(0, 944, TILE, 11); g.fillStyle = '#c7ccd9'; g.fillRect(0, 944, TILE, 4);
       g.fillStyle = '#7c8296'; g.fillRect(0, 974, TILE, 13); g.fillStyle = '#d5d9e4'; g.fillRect(0, 974, TILE, 5);
     });
-    A.front = strip(960, 120, function (g) {
-      land(g, '#64a94c', ridge(1030, 8, 3, 4, 9, 1), 1084); r = seeded(31);
-      for (i = 0; i < 9; i++) (function (x, k) {
-        wrap(g, x, function () {
-          oval(g, '#4f9142', -40, 1060, 42 * k, 40 * k); oval(g, '#4f9142', 42, 1062, 44 * k, 36 * k); oval(g, '#5a9f49', 0, 1050, 52 * k, 50 * k);
-        });
-      })((i + r() * 0.6) * TILE / 9, 0.8 + r() * 0.4);
-      for (i = 0; i < 70; i++) (function (x, h, q) {
-        wrap(g, x, function () {
-          path(g, '#5a9f49', 'M-14 1084 Q-12 ' + (1060 - h) + ' -20 ' + (1046 - h) + ' Q-2 ' + (1056 - h) + ' 0 1070 Q4 ' + (1046 - h) + ' 12 ' + (1036 - h) + ' Q10 1060 14 1084Z');
-          if (q > 0.68) {
-            line(g, '#4f9142', 4, [24, 1080, 26, 1038 - h]);
-            for (var a = 0; a < 5; a++) oval(g, q > 0.84 ? '#fff8e7' : '#f58fa0', 26 + Math.cos(a * 1.257) * 8, 1036 - h + Math.sin(a * 1.257) * 8, 6.5);
-            oval(g, '#ffd166', 26, 1036 - h, 5.5);
-          }
-        });
-      })(r() * TILE, r() * 22, r());
-    });
+    A.front = areas(960, 120, front);
 
     /* ---- train (origin: on the rail, at the left end) ---- */
     A.big = wheel(50, 8, '#ffd166'); A.small = wheel(28, 6, '#ffd166');
@@ -281,7 +350,9 @@ var Art = (function () {
     });
 
     /* ---- farm ---- */
-    A.trees = [tree(0), tree(1), tree(2)];
+    A.trees = [0, 1, 2, 3, 4, 5].map(function (n) { return tree(n); });
+    // the forest has many trees at once, so its sizes are drawn ready-made
+    A.woods = [[4, 0.78], [4, 0.92], [4, 1.05], [4, 1.15], [5, 0.95]].map(function (p) { return tree(p[0], p[1]); });
     A.barn = sprite(400, 300, 200, 288, function (g) {
       oval(g, 'rgba(50,90,50,.16)', 0, 0, 190, 11);
       // silo
@@ -364,6 +435,74 @@ var Art = (function () {
       });
       return cow;
     });
+
+    /* ---- meadow ---- */
+    // Sheep face left like the cows. n = 1 is a lamb.
+    A.sheep = [0, 1].map(function (n) {
+      var wool = n ? '#fffdf8' : '#f6f0e4', shade = n ? '#ece5d8' : '#e0d7c6', face = n ? '#f3d6c4' : '#6b5a58', o = {};
+      o.body = sprite(170, 130, 85, 118, function (g) {
+        oval(g, 'rgba(50,90,50,.18)', 0, 0, 62, 8);
+        [[-34, -38], [28, 24]].forEach(function (p) { box(g, shade === '#ece5d8' ? '#dcbba8' : '#574947', p[1], -42, 11, 42, 5); });
+        [[-44, -62, 24], [-20, -48, 26], [10, -46, 27], [40, -58, 25]].forEach(function (p) { oval(g, shade, p[0], p[1], p[2]); });
+        [[-46, -70, 23], [-26, -88, 23], [2, -94, 24], [30, -88, 23], [48, -70, 22], [-14, -62, 28], [18, -62, 28]].forEach(function (p) { oval(g, wool, p[0], p[1], p[2]); });
+        g.strokeStyle = shade; g.lineWidth = 4;
+        [[-18, -76], [14, -80], [30, -58], [-6, -54]].forEach(function (p) { g.beginPath(); g.arc(p[0], p[1], 9, 0.4, 2.9); g.stroke(); });
+        [-44, 34].forEach(function (x) { box(g, face, x, -42, 12, 42, 5); });
+        oval(g, wool, 68, -72, 11, 9);
+      });
+      o.head = sprite(90, 90, 62, 44, function (g) {
+        oval(g, face, -50, -14, 13, 6, -0.35); oval(g, face, -4, -14, 13, 6, 0.35);
+        box(g, face, -44, -26, 34, 50, 16);
+        oval(g, wool, -34, -25, 11); oval(g, wool, -20, -25, 11); oval(g, wool, -27, -31, 11);
+        var ink = n ? '#33384d' : '#fff';
+        oval(g, ink, -36, -5, 4, 5); oval(g, ink, -18, -5, 4, 5); oval(g, n ? '#fff' : '#33384d', -35, -5 - n * 2, n ? 1.4 : 2.2); oval(g, n ? '#fff' : '#33384d', -17, -5 - n * 2, n ? 1.4 : 2.2);
+        oval(g, n ? '#e59a9a' : '#3f3433', -27, 11, 4.5, 3); g.strokeStyle = n ? '#b97a72' : '#3f3433'; g.lineWidth = 2.4;
+        g.beginPath(); g.arc(-27, 12, 6, 0.4, 2.74); g.stroke();
+        oval(g, 'rgba(240,110,110,.4)', -40, 6, 4, 3); oval(g, 'rgba(240,110,110,.4)', -14, 6, 4, 3);
+      });
+      return o;
+    });
+    A.flowers = sprite(210, 110, 105, 100, function (g) {
+      r = seeded(61);
+      for (i = 0; i < 17; i++) {
+        var x = -84 + i * 10.5, h = 34 + r() * 44;
+        line(g, '#6aa845', 4, [x, 0, x + 3, -h]); oval(g, '#6aa845', x + 6, -h * 0.4, 8, 3, -0.6);
+        bloom(g, x + 3, -h, 7 + r() * 3, HUES[i % 5], '#ffe08a');
+      }
+    });
+    A.wing = ['#f2913d', '#b79be0', '#ffd95c'].map(function (c) {
+      return sprite(30, 40, 2, 22, function (g) { oval(g, c, 11, -8, 12, 11, -0.4); oval(g, c, 9, 7, 9, 8, 0.4); oval(g, 'rgba(255,255,255,.6)', 14, -9, 4); });
+    });
+
+    /* ---- forest ---- */
+    // Deer face right. Legs are separate so they can gallop.
+    A.deer = {};
+    A.deer.leg = sprite(40, 96, 20, 10, function (g) {
+      line(g, '#b57845', 15, [0, 2, 4, 30]); line(g, '#b57845', 9, [4, 30, -2, 56, 0, 74]); line(g, '#5b4038', 9, [0, 73, 2, 79]);
+    });
+    A.deer.bodies = [1, 0].map(function (buck) {
+      return sprite(230, 200, 96, 150, function (g) { // origin: middle of the body
+        oval(g, '#fff3df', -62, -14, 13, 9, 0.7); oval(g, '#b57845', -58, -19, 11, 6, 0.7);
+        path(g, '#c98a55', 'M-62 -6 Q-62 -32 -30 -30 Q4 -24 30 -32 Q44 -46 54 -78 L78 -70 Q76 -30 58 -2 Q44 22 10 20 Q-24 18 -40 24 Q-62 22 -62 -6Z');
+        path(g, '#f0d6b0', 'M-36 22 Q-10 8 30 12 Q50 6 62 -18 Q60 12 36 19 Q0 20 -36 22Z');
+        [[-44, -14], [-28, -20], [-12, -14], [4, -19], [-30, -4], [18, -12]].forEach(function (p) { oval(g, '#f6e3c5', p[0], p[1], 4, 3.4); });
+        if (buck) {
+          line(g, '#8a6244', 6, [62, -104, 54, -128, 62, -146]); line(g, '#8a6244', 5, [55, -126, 42, -136]);
+          line(g, '#a57a57', 6, [72, -104, 78, -128, 72, -146]); line(g, '#a57a57', 5, [78, -126, 92, -136]);
+        }
+        oval(g, '#b57845', 48, -100, 17, 7, 0.45); oval(g, '#f3b8a5', 49, -100, 10, 4, 0.45);
+        oval(g, '#c98a55', 70, -90, 23, 20); path(g, '#c98a55', 'M74 -106 Q104 -96 110 -82 Q110 -70 92 -70 L66 -72Z');
+        oval(g, '#f0d6b0', 94, -76, 14, 8, 0.15); oval(g, '#33384d', 108, -83, 6, 5);
+        oval(g, '#33384d', 78, -93, 4.4, 5.6); oval(g, '#fff', 79.5, -95, 1.7); oval(g, 'rgba(240,110,110,.35)', 74, -80, 6, 4);
+        g.strokeStyle = '#8a6244'; g.lineWidth = 2.4; g.beginPath(); g.arc(94, -77, 8, 0.5, 2.1); g.stroke();
+      });
+    });
+    A.log = sprite(200, 90, 100, 80, function (g) {
+      oval(g, 'rgba(40,70,40,.2)', 0, 0, 88, 8);
+      box(g, '#8f6341', -82, -44, 160, 44, 20); box(g, '#a57a57', -70, -40, 130, 10, 5); oval(g, '#e3c08f', 74, -22, 14, 22); oval(g, '#c99f6b', 74, -22, 7, 12);
+      oval(g, '#7fb765', -40, -44, 26, 7); toadstool(g, 2, -40, 0.8); toadstool(g, 26, -42, 0.6);
+    });
+    A.fernBush = sprite(150, 90, 75, 84, function (g) { g.translate(0, -1086); fern(g, 24, '#4d8a48'); g.translate(8, 0); fern(g, 6, '#66a856'); });
     return A;
   }
   return { build: build };

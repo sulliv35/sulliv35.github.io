@@ -37,14 +37,35 @@
     for (; x < canvas.width; x += tile) ctx.drawImage(s.c, x, Math.round(s.y * S));
   }
 
-  /* ---- farm scenery: two lanes that scroll at different speeds ---- */
+  /* ---- the journey: farm, meadow, forest, and round again ---- */
+  var LEG = 70, MIDDLE = 1150; // about seconds per area; where on screen a change is centred
+  function areaAt(where, speed) { return Math.floor(Math.max(0, (where - MIDDLE) / speed) / LEG) % 3; }
+  function scrollArea(set, speed) {
+    var off = dist * speed, i = Math.floor(off / A.TILE), tile = set.plain[0].c.width, x = -Math.round((off % A.TILE) * S);
+    for (; x < canvas.width; x += tile, i++) {
+      var from = areaAt(i * A.TILE, speed), to = areaAt((i + 1) * A.TILE, speed);
+      ctx.drawImage((from === to ? set.plain : set.melt)[from].c, x, Math.round(set.y * S));
+    }
+  }
+
+  /* ---- scenery: two lanes that scroll at different speeds ---- */
   var SPEED = { far: 22, near: 55, back: 120, mid: 205, track: 330, front: 560 };
-  var dist = 0;
+  var dist = (parseFloat(location.hash.slice(1)) || 0) * 70; // #1 starts in the meadow, #2 in the forest
   function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
   function rnd(a, b) { return a + Math.random() * (b - a); }
 
-  var back = { speed: SPEED.back, items: [], next: 0, last: '', add: function (x) {
-    var kind;
+  var back = { speed: SPEED.back, items: [], next: 0, last: '', tree: function (n, x, z) {
+    this.put({ k: 'tree', n: n, z: z, x: x, y: rnd(604, 620), p: rnd(0, 6) });
+  }, add: function (x) {
+    var kind, area = areaAt(x, this.speed);
+    if (area === 1) { // a few trees with open sky between
+      var few = 1 + Math.floor(rnd(0, 2));
+      for (var j = 0; j < few; j++) this.tree(pick([3, 3, 0, 5]), x + 70 + j * 120, rnd(0.6, 0.9));
+      return few * 120 + 150;
+    }
+    if (area === 2) { // a wall of pines
+      this.put({ k: 'wood', n: pick([0, 1, 1, 2, 2, 3, 4]), x: x + 60, y: rnd(604, 620) }); return rnd(-25, 20);
+    }
     do { kind = pick(['barn', 'house', 'mill', 'trees', 'trees', 'orchard']); } while (kind === this.last && kind !== 'trees');
     this.last = kind;
     if (kind === 'barn') { this.put({ k: 'still', s: 'barn', x: x + 200, y: 618 }); return 400; }
@@ -60,7 +81,26 @@
     return n * 130 + 40;
   } };
   var mid = { speed: SPEED.mid, items: [], next: 0, last: '', add: function (x) {
-    var kind, i;
+    var kind, i, area = areaAt(x, this.speed);
+    if (area === 1) {
+      do { kind = pick(['flock', 'flock', 'flowers', 'butterflies']); } while (kind === this.last && kind !== 'flock');
+      this.last = kind;
+      if (kind === 'flock') {
+        var size = 3 + Math.floor(rnd(0, 3)), mum = Math.floor(rnd(0, size));
+        for (i = 0; i < size; i++) this.put({ k: 'sheep', n: i === mum ? 0 : 1, f: pick([-1, 1]), x: x + 80 + i * 145 + rnd(-15, 15), y: rnd(682, 712), p: rnd(0, 20), up: 0 });
+        return size * 145 + 60;
+      }
+      if (kind === 'flowers') { this.put({ k: 'still', s: 'flowers', x: x + 110, y: 694 }); this.put({ k: 'still', s: 'flowers', x: x + 270, y: 706 }); return 390; }
+      for (i = 0; i < 4; i++) this.put({ k: 'fly', n: i % 3, x: x + 60 + i * 80, y: rnd(560, 640), p: rnd(0, 9) });
+      return 330;
+    }
+    if (area === 2) {
+      do { kind = pick(['log', 'ferns', 'ferns', 'pine']); } while (kind === this.last);
+      this.last = kind;
+      if (kind === 'log') { this.put({ k: 'still', s: 'log', x: x + 110, y: 688 }); return 300; }
+      if (kind === 'pine') { this.put({ k: 'wood', n: 3, x: x + 90, y: 672 }); return 330; }
+      this.put({ k: 'still', s: 'fernBush', x: x + 70, y: 680 }); this.put({ k: 'still', s: 'fernBush', x: x + 190, y: 690 }); return 330;
+    }
     do { kind = pick(['cows', 'cows', 'hay', 'tractor', 'cow']); } while (kind === this.last || (kind === 'cow' && this.last === 'cows'));
     this.last = kind;
     if (kind === 'cows') {
@@ -80,6 +120,7 @@
   } };
   [back, mid].forEach(function (lane) { lane.put = function (o) { this.items.push(o); }; });
 
+  back.next = dist * SPEED.back - 200; mid.next = dist * SPEED.mid - 200;
   function runLane(lane, t, dt) {
     var off = dist * lane.speed, i, o;
     while (lane.next < off + W + 200) lane.next += lane.add(lane.next) + rnd(30, 170);
@@ -90,8 +131,14 @@
       if (x < -230 || x > W + 230) continue;
       if (o.k === 'still') blit(A[o.s], x, o.y);
       else if (o.k === 'tree') pose(A.trees[o.n], x, o.y, 0, o.z, o.z, Math.sin(t * 0.9 + o.p) * 0.025);
+      else if (o.k === 'wood') blit(A.woods[o.n], x, o.y);
       else if (o.k === 'mill') { blit(A.mill, x, o.y); pose(A.sails, x, o.y - 196, t * 0.5 + o.p, 1, 1); }
       else if (o.k === 'tractor') blit(A.tractor, x, o.y + Math.sin(t * 22) * 0.8);
+      else if (o.k === 'sheep') drawSheep(o, x, t, dt);
+      else if (o.k === 'fly') {
+        var fx = x + Math.sin(t * 0.9 + o.p) * 34, fy = o.y + Math.sin(t * 1.7 + o.p) * 22, flap = 0.25 + Math.abs(Math.sin(t * 9 + o.p)) * 0.75;
+        pose(A.wing[o.n], fx, fy, 0, flap, 1); pose(A.wing[o.n], fx, fy, 0, -flap, 1);
+      }
       else drawCow(o, x, t, dt);
     }
   }
@@ -105,6 +152,45 @@
     // grazing head hangs low and nods; it lifts to watch the train
     var chew = Math.sin(t * 3.2 + o.p) * 0.05;
     pose(c.head, x - 62 * o.f, o.y - 76 - 24 * o.up - hop, (-0.38 * (1 - o.up) + chew) * o.f, o.f, 1);
+  }
+
+  function drawSheep(o, x, t, dt) {
+    var c = A.sheep[o.n], z = o.n ? 0.72 : 1, near = Math.abs(x - W * 0.55) < 380 || t < tootUntil;
+    o.up += ((near ? 1 : 0) - o.up) * Math.min(1, dt * 4);
+    // lambs give a little skip now and then, and everyone hops for the whistle
+    var skip = o.n ? Math.max(0, Math.sin(t * 0.8 + o.p) - 0.8) * 5 : 0;
+    var hop = Math.abs(Math.sin((t + o.p) * 7)) * (t < tootUntil ? (o.n ? 20 : 7) : skip * 22);
+    pose(c.body, x, o.y - hop, 0, o.f * z, z);
+    var nod = Math.sin(t * 3 + o.p) * 0.06;
+    pose(c.head, x - 46 * o.f * z, o.y - (62 + 24 * o.up) * z - hop, (-0.4 * (1 - o.up) + nod) * o.f, o.f * z, z);
+  }
+
+  /* ---- deer: they bound along beside the train, a little faster than the scenery ---- */
+  var deer = [], nextDeer = 0;
+  function runDeer(t, dt) {
+    var i, d, off = dist * SPEED.mid;
+    if (areaAt(off + 700, SPEED.mid) === 2 && areaAt(off + 3000, SPEED.mid) === 2 && !deer.length && t > nextDeer) {
+      var left = Math.random() < 0.3, herd = 2 + Math.floor(rnd(0, 2));
+      for (i = 0; i < herd; i++) deer.push({ f: left ? -1 : 1, x: left ? W + 160 + i * 190 : -160 - i * 190, v: (left ? -330 : 150) + rnd(-8, 8), y: 704 + (i % 2) * 10, n: i === 0 ? 0 : 1, z: i === 2 ? 0.62 : i === 1 ? 0.85 : 0.95, p: i * 1.1 });
+    }
+    for (i = deer.length - 1; i >= 0; i--) {
+      d = deer[i]; d.x += d.v * dt;
+      if (d.f > 0 ? d.x > W + 170 : d.x < -170) { deer.splice(i, 1); nextDeer = t + rnd(2, 6); continue; }
+      if (d.x > -170 && d.x < W + 170) drawDeer(d, t);
+    }
+  }
+  function drawDeer(d, t) {
+    var a = t * 7.5 + d.p, z = d.z, f = d.f, up = Math.max(0, Math.sin(a)) * (t < tootUntil ? 46 : 26) * z;
+    var tilt = -Math.cos(a) * 0.11, y = d.y - 88 * z - up, c = Math.cos(tilt), s = Math.sin(tilt);
+    ctx.globalAlpha = 0.18; ctx.fillStyle = '#284628'; ctx.beginPath();
+    ctx.ellipse(d.x * S, d.y * S, 62 * z * S * (1 - up / 120), 7 * S, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+    var leg = function (lx, ly, swing) {
+      pose(A.deer.leg, d.x + (lx * c - ly * s) * z * f, y + (lx * s + ly * c) * z, swing * f, z * f, z);
+    };
+    var front = -0.15 - Math.sin(a + 0.5) * 0.75, rear = 0.1 + Math.sin(a + 0.9) * 0.75;
+    leg(44, 6, front + 0.3); leg(-44, 6, rear - 0.28);
+    pose(A.deer.bodies[d.n], d.x, y, tilt * f, z * f, z);
+    leg(36, 8, front); leg(-48, 4, rear);
   }
 
   /* ---- clouds ---- */
@@ -253,19 +339,20 @@
     drawClouds(clock);
     scroll(A.farHills, dist * SPEED.far);
     scroll(A.nearHills, dist * SPEED.near);
-    scroll(A.fieldA, dist * SPEED.back);
+    scrollArea(A.fieldA, SPEED.back);
     runLane(back, clock, dt);
-    scroll(A.fieldB, dist * SPEED.mid);
+    scrollArea(A.fieldB, SPEED.mid);
     runLane(mid, clock, dt);
+    runDeer(clock, dt);
     scroll(A.track, dist * SPEED.track);
     drawTrain(clock);
     runSmoke(dt);
-    scroll(A.front, dist * SPEED.front);
+    scrollArea(A.front, SPEED.front);
 
     frames++;
     if (now - since >= 2000) {
       var fps = frames * 1000 / (now - since);
-      stats.textContent = Math.round(fps) + ' fps | ' + Math.round(H * S) + 'p | ' + lastKey;
+      stats.textContent = Math.round(fps) + ' fps | ' + Math.round(H * S) + 'p | ' + lastKey + ' | sound ' + Sound.status();
       slow = fps < 33 ? slow + 1 : 0;
       if (slow >= 2 && S > 0.7) { setQuality(2 / 3); slow = 0; } // too slow: drop to 720p
       frames = 0; since = now;
