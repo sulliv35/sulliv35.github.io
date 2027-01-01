@@ -5,6 +5,7 @@
   var title = document.getElementById('title'), stats = document.getElementById('stats');
   var onTV = /Tizen|SMART-TV|SmartTV/i.test(navigator.userAgent);
   var A, S;
+  if (!/stats/.test(location.hash)) stats.style.display = 'none'; // add #stats to the address to see speed and sound status
 
   // Sky and sun never change, so they are baked into one picture at the exact screen size.
   var sky = document.createElement('canvas');
@@ -368,7 +369,7 @@
     frames++;
     if (now - since >= 2000) {
       var fps = frames * 1000 / (now - since);
-      stats.textContent = 'v8 | ' + Math.round(fps) + ' fps | ' + Math.round(H * S) + 'p | ' + lastKey + ' | sound ' + Sound.status();
+      stats.textContent = 'v9 | ' + Math.round(fps) + ' fps | ' + Math.round(H * S) + 'p | ' + lastKey + ' | sound ' + Sound.status();
       slow = fps < 33 ? slow + 1 : 0;
       if (slow >= 2 && S > 0.7) { setQuality(2 / 3); slow = 0; } // too slow: drop to 720p
       frames = 0; since = now;
