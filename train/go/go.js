@@ -2,7 +2,7 @@
   'use strict';
   function $(id) { return document.getElementById(id); }
   var play = $('play'), setup = $('setup'), box = $('code'), say = $('say'), status = $('status');
-  var link, heard = 0, waiting = 0, sentAt = 0, giveUp = 0;
+  var link, heard = 0, waiting = 0, giveUp = 0;
 
   // The code lives in the address too, so a bookmark or a kiosk app's start page keeps it.
   function saved() {
@@ -33,30 +33,36 @@
   }
   function start(code) { save(code); setup.hidden = true; play.hidden = false; box.blur(); look(); stayAwake(); }
 
-  /* ---- the one button: a touch anywhere on the screen counts ---- */
-  function steam() {
+  /* ---- the buttons: each owns its whole half of the screen, and its id is the word it sends ---- */
+  var last = {};
+  function steam(side) {
     for (var i = 0; i < 5; i++) {
-      var p = document.createElement('div'), r = $('button').getBoundingClientRect(); p.className = 'puff';
+      var p = document.createElement('div'), r = side.firstElementChild.getBoundingClientRect(); p.className = 'puff';
       p.style.left = r.left + r.width * 0.69 + 'px'; p.style.top = r.top + r.height * 0.2 + 'px';
       p.style.setProperty('--x', (Math.random() * 50 - 30) + 'vmin'); p.style.animationDelay = i * 0.07 + 's';
       p.addEventListener('animationend', function () { this.remove(); });
       play.appendChild(p);
     }
   }
-  function toot() {
-    play.className = 'down';
-    if (Date.now() - sentAt < 300) return; // little hands drum: a few a second is plenty
-    sentAt = Date.now();
-    if (play.querySelectorAll('.puff').length < 20) steam();
-    if (link.send('toot') && !waiting) waiting = setTimeout(function () { heard = 0; waiting = 0; look(); }, 4000);
+  function stomp(side) { side.classList.remove('stomp'); void side.offsetWidth; side.classList.add('stomp'); }
+  function tap(side) {
+    var word = side.id;
+    side.classList.add('down');
+    if (Date.now() - (last[word] || 0) < 300) return; // little hands drum: a few a second is plenty
+    last[word] = Date.now();
+    if (word === 'dino') stomp(side); else if (play.querySelectorAll('.puff').length < 20) steam(side);
+    if (link.send(word) && !waiting) waiting = setTimeout(function () { heard = 0; waiting = 0; look(); }, 4000);
   }
-  function up() { play.className = ''; }
+  function up() { Array.prototype.forEach.call(play.querySelectorAll('.down'), function (s) { s.classList.remove('down'); }); }
   function goFull() {
     var el = document.documentElement;
     if (document.fullscreenElement || !el.requestFullscreen) return;
     el.requestFullscreen({ navigationUI: 'hide' }).catch(function () {});
   }
-  play.addEventListener('pointerdown', function (e) { toot(); if (e.target.closest('#status')) hold(); });
+  play.addEventListener('pointerdown', function (e) {
+    if (e.target.closest('#status')) { hold(); return; }
+    var side = e.target.closest('.side'); if (side) tap(side);
+  });
   ['pointerup', 'pointercancel'].forEach(function (t) { window.addEventListener(t, function () { up(); clearTimeout(holding); }); });
   play.addEventListener('click', function () { goFull(); stayAwake(); });
   window.addEventListener('contextmenu', function (e) { e.preventDefault(); });

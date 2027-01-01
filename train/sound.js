@@ -1,45 +1,52 @@
 /* Plays two ready-made sounds (made for this game by the scripts in tools/):
      ride.mp3     music and chugging, looped by the browser's ordinary audio player,
                   which reads well ahead and so rides out moments when the TV is busy
-     whistle.mp3  the choo-choo, kept in memory so it answers a press at once */
+     whistle.mp3  the choo-choo, kept in memory so it answers a press at once
+     roar-*.mp3   one for each dinosaur, kept in memory too
+   The installed TV app carries its own copies. If a sound changes, give it a new file name. */
 var Sound = (function () {
   'use strict';
   var patient = /Tizen|SMART-TV|SmartTV/i.test(navigator.userAgent);
-  var ride = new Audio(), ac, out, whistle, whistleBytes, owed = false, bed;
+  var ride = new Audio(), ac, out, clips = {}, packed = {}, owed = '', bed;
+  var where = window.TRAIN_FILE || function (name) { return name; };
   var on = false, muted = false, asleep = false, useMemory = false, checking, napping, resting;
   var lastTime = -1, still = 0, rescues = 0;
-  ride.src = 'ride.mp3'; ride.loop = true; ride.preload = 'auto';
+  ride.src = where('ride.mp3'); ride.loop = true; ride.preload = 'auto';
 
   function quietly(run) {
     try { var p = run(); if (p && p.catch) p.catch(function () {}); } catch (e) { /* tried again by watch() */ }
   }
-  function play() { quietly(function () { return ride.play(); }); }
+  function roll() { quietly(function () { return ride.play(); }); }
   function fetchBytes(url, got) {
     var r = new XMLHttpRequest();
-    r.open('GET', url); r.responseType = 'arraybuffer';
+    r.open('GET', where(url)); r.responseType = 'arraybuffer';
     r.onload = function () { if (r.response && r.response.byteLength) got(r.response); };
     r.send();
   }
   function decode(bytes, got) { quietly(function () { return ac.decodeAudioData(bytes, got, function () {}); }); }
-  // The whistle file is fetched with the page, and unpacked on the first press.
-  function unpackWhistle() {
-    if (!ac || !whistleBytes) return;
-    var bytes = whistleBytes; whistleBytes = null;
-    decode(bytes, function (b) { whistle = b; if (owed) { owed = false; choo(); } });
+  // The short sounds are fetched with the page, and unpacked on the first press.
+  function unpack() {
+    if (!ac) return;
+    Object.keys(packed).forEach(function (name) {
+      var bytes = packed[name]; delete packed[name];
+      decode(bytes, function (b) { clips[name] = b; if (owed === name) { owed = ''; play(name); } });
+    });
   }
-  fetchBytes('whistle.mp3', function (b) { whistleBytes = b; unpackWhistle(); });
+  ['whistle', 'roar-rex', 'roar-tri', 'roar-long'].forEach(function (name) {
+    fetchBytes(name + '.mp3', function (b) { packed[name] = b; unpack(); });
+  });
   function open() {
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try { ac = new AC({ latencyHint: 'playback' }); } catch (e) { ac = new AC(); }
     out = ac.createGain(); out.gain.value = muted || asleep ? 0 : 1; out.connect(ac.destination);
-    unpackWhistle();
+    unpack();
   }
 
   // Must first be called from a button press: browsers keep pages silent until then.
   function start() {
     if (!ac) open();
-    if (!on) { on = true; if (!asleep) play(); setInterval(watch, 1000); }
+    if (!on) { on = true; if (!asleep) roll(); setInterval(watch, 1000); }
     if (ac && ac.state !== 'running') quietly(function () { return ac.resume(); });
     checkSoon();
   }
@@ -71,7 +78,7 @@ var Sound = (function () {
     var t = ride.currentTime;
     if (t !== lastTime && !ride.paused) { lastTime = t; still = 0; return; }
     still++;
-    if (still % 3 === 0) { rescues++; play(); }
+    if (still % 3 === 0) { rescues++; roll(); }
     if (still >= 15) { useMemory = true; ride.pause(); playFromMemory(); } // this player won't do: play it like the whistle
   }
   function playFromMemory() {
@@ -83,15 +90,16 @@ var Sound = (function () {
     });
   }
 
-  function choo() {
-    if (!ac || !whistle) { owed = true; return; }
+  function play(name) {
+    if (!ac || !clips[name]) { owed = name; return; }
     var s = ac.createBufferSource();
-    s.buffer = whistle; s.connect(out); s.start(0);
+    s.buffer = clips[name]; s.connect(out); s.start(0);
     // Let go of the sound device between whistles. The TV has gone silent on a long-open
     // one while still reporting it as running, so each press gets a freshly opened one.
     clearTimeout(resting);
     resting = setTimeout(function () { if (ac && !useMemory) quietly(function () { return ac.suspend(); }); }, 4000);
   }
+  function choo() { play('whistle'); }
   function apply() {
     ride.muted = muted;
     if (ac) out.gain.value = muted || asleep ? 0 : 1;
@@ -99,12 +107,12 @@ var Sound = (function () {
   function sleep(yes) {
     clearTimeout(napping);
     if (yes && !asleep) napping = setTimeout(function () { asleep = true; if (on) ride.pause(); apply(); }, patient ? 2000 : 0);
-    if (!yes && asleep) { asleep = false; still = 0; apply(); if (on) { if (!useMemory) play(); start(); } }
+    if (!yes && asleep) { asleep = false; still = 0; apply(); if (on) { if (!useMemory) roll(); start(); } }
   }
   function mute() { muted = !muted; apply(); return muted; }
   function status() {
     if (!on) return 'off';
     return (useMemory ? 'memory' : ride.paused ? 'paused' : still ? 'waiting' : 'playing') + (rescues ? ' x' + rescues : '');
   }
-  return { start: start, knock: knock, choo: choo, sleep: sleep, mute: mute, status: status };
+  return { start: start, knock: knock, play: play, choo: choo, sleep: sleep, mute: mute, status: status };
 })();

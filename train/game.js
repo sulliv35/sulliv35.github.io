@@ -194,6 +194,31 @@
     leg(36, 8, front); leg(-48, 4, rear);
   }
 
+  /* ---- dinosaurs: the tablet's second button sends one running past, each kind in turn ---- */
+  var ROARS = ['roar-rex', 'roar-tri', 'roar-long'], dinos = [], dinoTurn = 0, lastDino = -9;
+  function dino(silent) {
+    if (clock - lastDino < 1.5) return; // button mashing: one at a time
+    lastDino = clock;
+    dinos.push({ n: dinoTurn, x: W + 320, t: clock });
+    if (!silent) Sound.play(ROARS[dinoTurn]);
+    dinoTurn = (dinoTurn + 1) % ROARS.length;
+  }
+  function runDinos(t, dt) {
+    for (var i = dinos.length - 1; i >= 0; i--) {
+      dinos[i].x -= 480 * dt;
+      if (dinos[i].x < -330) dinos.splice(i, 1); else drawDino(dinos[i], t);
+    }
+  }
+  function drawDino(o, t) {
+    var d = A.dinos[o.n], a = (t - o.t) * 9, y = 728, hop = Math.abs(Math.sin(a)) * 16, two = d.hips.length === 1, k;
+    ctx.globalAlpha = 0.18; ctx.fillStyle = '#284628'; ctx.beginPath();
+    ctx.ellipse((o.x + 10) * S, y * S, (170 - hop) * S, 11 * S, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+    var leg = function (s, h, dx, swing) { pose(s, o.x + h[0] + dx, y + h[1] - hop, swing, 1, 1); };
+    for (k = 0; k < d.hips.length; k++) leg(d.far, d.hips[k], two ? -24 : 22, Math.sin(a + k * 2.4 + Math.PI) * 0.6);
+    pose(d.body, o.x, y - hop, Math.sin(a * 2) * 0.025, 1, 1);
+    for (k = 0; k < d.hips.length; k++) leg(d.near, d.hips[k], 0, Math.sin(a + k * 2.4) * 0.6);
+  }
+
   /* ---- clouds ---- */
   var clouds = [[200, 70, 0], [760, 150, 2], [1180, 50, 1], [1750, 130, 0], [2300, 90, 2]];
   function drawClouds(t) {
@@ -210,7 +235,7 @@
   function trainX() { return Math.round((W - 1290) / 2) + 15; }
   function wheelAt(s, r, x) { pose(s, x, RAIL - r, turn * 50 / r, 1, 1); }
   function rider(name, x, y, t, p) {
-    var joy = t < tootUntil ? Math.abs(Math.sin(t * 9 + p)) * 11 : 0;
+    var joy = t < tootUntil || dinos.length ? Math.abs(Math.sin(t * 9 + p)) * 11 : 0;
     pose(A.heads[name], x, y + Math.sin(t * 3 + p) * 2 - joy, Math.sin(t * 1.7 + p) * 0.06, 0.94, 0.94);
   }
   function drawTrain(t) {
@@ -301,9 +326,9 @@
   }
   // The tablet's button (go/). If the TV won't play sound before its own OK button has been
   // pressed, taps still toot in silence and "Press OK to start" stays up.
-  function fromTablet() {
+  function fromTablet(act) {
     lastKey = 'tablet';
-    Sound.knock(function (ok) { if (ok) { Sound.start(); begin(); } toot(!ok); });
+    Sound.knock(function (ok) { if (ok) { Sound.start(); begin(); } act(!ok); });
   }
   function listenForTablet() {
     var code = '', box = document.getElementById('tablet');
@@ -312,9 +337,10 @@
     try { localStorage.setItem('train-code', code); } catch (e) { /* a new code next time */ }
     box.querySelector('b').textContent = code; box.style.display = 'block';
     var link = TrainLink.open(code, 'tv', function (word) {
-      if (word === 'here' || document.hidden) return;
+      if (['hi', 'toot', 'dino'].indexOf(word) < 0 || document.hidden) return;
       link.send('here');
-      if (word === 'toot') fromTablet();
+      if (word === 'toot') fromTablet(toot);
+      if (word === 'dino') fromTablet(dino);
     }, function (online) { if (online) link.send('here'); });
   }
   if (onTV || /tablet/.test(location.hash)) quietly(listenForTablet); // add #tablet to the address to try it on a computer
@@ -338,7 +364,9 @@
   }
   window.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey || e.keyCode === 27 || (e.keyCode >= 112 && e.keyCode <= 123)) return;
-    e.preventDefault(); if (!e.repeat) press('key ' + e.keyCode);
+    e.preventDefault(); if (e.repeat) return;
+    if (!onTV && e.keyCode === 68) { Sound.start(); begin(); dino(); return; } // D on a computer, to try the dinosaurs
+    press('key ' + e.keyCode);
   });
   ['mousedown', 'touchend', 'click'].forEach(function (type) {
     window.addEventListener(type, function (e) { if (e.cancelable) e.preventDefault(); press(type); }, { passive: false });
@@ -386,6 +414,7 @@
     scrollArea(A.fieldB, SPEED.mid);
     runLane(mid, clock, dt);
     runDeer(clock, dt);
+    runDinos(clock, dt);
     scroll(A.track, dist * SPEED.track);
     drawTrain(clock);
     runSmoke(dt);
@@ -394,12 +423,14 @@
     frames++;
     if (now - since >= 2000) {
       var fps = frames * 1000 / (now - since);
-      stats.textContent = 'v10 | ' + Math.round(fps) + ' fps | ' + Math.round(H * S) + 'p | ' + lastKey + ' | sound ' + Sound.status();
+      stats.textContent = 'v11 | ' + Math.round(fps) + ' fps | ' + Math.round(H * S) + 'p | ' + lastKey + ' | sound ' + Sound.status();
       slow = fps < 33 ? slow + 1 : 0;
       if (slow >= 2 && S > 0.7) { setQuality(2 / 3); slow = 0; } // too slow: drop to 720p
       frames = 0; since = now;
     }
   }
-  setQuality(window.innerHeight * (window.devicePixelRatio || 1) >= 800 ? 1 : 2 / 3);
+  // The installed TV app starts at 720p: that is the size that ran smoothly on the NU6950.
+  setQuality(!window.TRAIN_APP && window.innerHeight * (window.devicePixelRatio || 1) >= 800 ? 1 : 2 / 3);
   requestAnimationFrame(function (now) { prev = since = now; frame(now); });
+  window.TRAIN_RUNNING = true; // tells the TV app's loader that this copy of the game works
 })();

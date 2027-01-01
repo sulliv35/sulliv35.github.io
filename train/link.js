@@ -1,7 +1,7 @@
 /* Carries taps from the tablet page (go/) to the train on the TV.
    Both sides join the same five-letter code on two free public MQTT relays, so either relay can be down.
-   Anyone could read or send these messages, so they only ever say "toot", "hi" or "here":
-   the worst a stranger who guesses a code can do is toot the train. */
+   Anyone could read or send these messages, so they only ever name a
+   button, or say "hi" or "here": the worst a stranger who guesses a code can do is toot the train. */
 var TrainLink = (function () {
   'use strict';
   var RELAYS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
@@ -77,7 +77,7 @@ var TrainLink = (function () {
   function open(code, role, got, changed) {
     var base = 'choochoo-train/1/' + code + '/', seen = [];
     function once(text) {
-      var m = /^(toot|hi|here):([A-Z]{8})$/.exec(text);
+      var m = /^([a-z]{2,12}):([A-Z]{8})$/.exec(text);
       if (!m || seen.indexOf(m[2]) >= 0) return;
       seen.push(m[2]); if (seen.length > 60) seen.shift();
       got(m[1]);
