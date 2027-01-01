@@ -43,6 +43,14 @@ var Sound = (function () {
     if (ac && ac.state !== 'running') quietly(function () { return ac.resume(); });
     checkSoon();
   }
+  // For a tap from the tablet, which is not a button press here: finds out whether sound is allowed yet.
+  function knock(got) {
+    if (on) { got(true); return; }
+    try {
+      var p = ride.play();
+      if (p && p.then) p.then(function () { got(true); }, function () { got(false); }); else got(true);
+    } catch (e) { got(false); }
+  }
   // If the whistle's audio clock is not moving well after a press, open a fresh one.
   function checkSoon() {
     if (checking || !ac) return;
@@ -98,5 +106,5 @@ var Sound = (function () {
     if (!on) return 'off';
     return (useMemory ? 'memory' : ride.paused ? 'paused' : still ? 'waiting' : 'playing') + (rescues ? ' x' + rescues : '');
   }
-  return { start: start, choo: choo, sleep: sleep, mute: mute, status: status };
+  return { start: start, knock: knock, choo: choo, sleep: sleep, mute: mute, status: status };
 })();

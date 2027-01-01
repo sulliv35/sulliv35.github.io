@@ -284,16 +284,41 @@
     lastKey = what;
     Sound.start();
     if (onTV) goFull();
+    begin(); toot();
+  }
+  function begin() {
     if (!started) {
       started = true; title.className = 'gone';
       setTimeout(function () { title.style.display = 'none'; }, 700);
       if (onTV) history.pushState(1, '');
     }
+  }
+  function toot(silent) {
     if (clock - lastPress < 0.15) return; // one physical press can arrive as key + click
     lastPress = clock;
-    if (clock - lastChoo > 1.5) { lastChoo = clock; tootUntil = clock + 1.4; kick = 1; burst = 15; Sound.choo(); }
+    if (clock - lastChoo > 1.5) { lastChoo = clock; tootUntil = clock + 1.4; kick = 1; burst = 15; if (!silent) Sound.choo(); }
     else puff(0.8, 210); // button mashing still gets a little puff
   }
+  // The tablet's button (go/). If the TV won't play sound before its own OK button has been
+  // pressed, taps still toot in silence and "Press OK to start" stays up.
+  function fromTablet() {
+    lastKey = 'tablet';
+    Sound.knock(function (ok) { if (ok) { Sound.start(); begin(); } toot(!ok); });
+  }
+  function listenForTablet() {
+    var code = '', box = document.getElementById('tablet');
+    try { code = TrainLink.tidy(localStorage.getItem('train-code')); } catch (e) { /* storage is off */ }
+    if (!code) code = TrainLink.newCode();
+    try { localStorage.setItem('train-code', code); } catch (e) { /* a new code next time */ }
+    box.querySelector('b').textContent = code; box.style.display = 'block';
+    var link = TrainLink.open(code, 'tv', function (word) {
+      if (word === 'here' || document.hidden) return;
+      link.send('here');
+      if (word === 'toot') fromTablet();
+    }, function (online) { if (online) link.send('here'); });
+  }
+  if (onTV || /tablet/.test(location.hash)) quietly(listenForTablet); // add #tablet to the address to try it on a computer
+
   // On a computer only: a sound button, the M and Esc keys, and silence when you click away.
   if (!onTV) {
     var button = document.getElementById('mute');
@@ -369,7 +394,7 @@
     frames++;
     if (now - since >= 2000) {
       var fps = frames * 1000 / (now - since);
-      stats.textContent = 'v9 | ' + Math.round(fps) + ' fps | ' + Math.round(H * S) + 'p | ' + lastKey + ' | sound ' + Sound.status();
+      stats.textContent = 'v10 | ' + Math.round(fps) + ' fps | ' + Math.round(H * S) + 'p | ' + lastKey + ' | sound ' + Sound.status();
       slow = fps < 33 ? slow + 1 : 0;
       if (slow >= 2 && S > 0.7) { setQuality(2 / 3); slow = 0; } // too slow: drop to 720p
       frames = 0; since = now;

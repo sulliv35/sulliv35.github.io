@@ -16,6 +16,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8ccdea; cur
   text-shadow: .4vh 0 0 #fff8e7, -.4vh 0 0 #fff8e7, 0 .4vh 0 #fff8e7, 0 -.4vh 0 #fff8e7, .3vh .3vh 0 #fff8e7, -.3vh .3vh 0 #fff8e7, .3vh -.3vh 0 #fff8e7, -.3vh -.3vh 0 #fff8e7; }
 #title p { display: inline-block; margin: 2.5vh 0 0; padding: 1.4vh 4vh; font-size: 4.2vh; color: #33384d;
   background: #ffd166; border-radius: 6vh; }
+#tablet { display: none; } #tablet p { margin-top: 1.8vh; padding: .8vh 3vh; font-size: 3.2vh; background: #fff8e7; }
+#tablet b { letter-spacing: .15em; font-size: 4.6vh; }
 #title.gone { opacity: 0; }
 #stats { position: absolute; right: 1.2vh; top: 1vh; font: 2.2vh sans-serif; color: #33384d; opacity: .6; }
 #mute { display: none; position: absolute; left: 1.5vh; top: 1.5vh; padding: 1.2vh 2.4vh; border: 0; border-radius: 4vh;
@@ -24,11 +26,12 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8ccdea; cur
 </head>
 <body>
 <canvas id="game"></canvas>
-<div id="title"><h1>Choo Choo Train</h1><p>Press OK to start</p></div>
+<div id="title"><h1>Choo Choo Train</h1><p>Press OK to start</p><div id="tablet"><p>Tablet button: sulliv35.github.io/train/go &nbsp; Code: <b></b></p></div></div>
 <div id="stats"></div>
 <button id="mute" type="button">Sound off</button>
-<script src="art.js?v=9"></script>
-<script src="sound.js?v=9"></script>
-<script src="game.js?v=9"></script>
+<script src="art.js?v=10"></script>
+<script src="sound.js?v=10"></script>
+<script src="link.js?v=10"></script>
+<script src="game.js?v=10"></script>
 </body>
 </html>
