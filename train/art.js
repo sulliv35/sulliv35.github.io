@@ -598,5 +598,6 @@ var Art = (function () {
     });
     return A;
   }
-  return { build: build };
+  // the monster truck game (monster.js) draws its own pictures with the same pens
+  return { build: build, pen: { sprite: sprite, box: box, oval: oval, poly: poly, line: line, path: path, seeded: seeded } };
 })();

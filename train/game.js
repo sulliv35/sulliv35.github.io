@@ -324,14 +324,16 @@
   }
   function press(what) {
     lastKey = what;
+    if (inMenu) play(current);
     Sound.start();
     if (onTV) goFull();
-    begin(); toot();
+    begin(); if (current === 'train') toot();
   }
   function begin() {
+    title.className = 'gone';
+    setTimeout(function () { if (title.className) title.style.display = 'none'; }, 700);
     if (!started) {
-      started = true; title.className = 'gone';
-      setTimeout(function () { title.style.display = 'none'; }, 700);
+      started = true;
       if (onTV) history.pushState(1, '');
     }
   }
@@ -341,6 +343,58 @@
     if (clock - lastChoo > 1.5) { lastChoo = clock; tootUntil = clock + 1.4; kick = 1; burst = 15; if (!silent) Sound.choo(); }
     else puff(0.8, 210); // button mashing still gets a little puff
   }
+
+  /* ---- which game is on: the tablet picks. Both share this page's canvas, clock and main loop ---- */
+  var current = 'train', inMenu = false, hint = document.getElementById('hint');
+  function play(game) {
+    if (inMenu) { inMenu = false; Sound.hush(false); title.querySelector('h1').textContent = heading; title.querySelector('p').textContent = ask; }
+    if (game === current) return;
+    current = game; passing = []; Sound.use(game);
+    if (game === 'monster') Monster.enter(kit); else { Sound.motor(0); hint.style.display = 'none'; }
+  }
+  var heading = title.querySelector('h1').textContent, ask = 'Press OK to start';
+  function menu() { // the game just left idles quietly behind the title
+    inMenu = true; Monster.pedals(false, false); Sound.hush(true); hint.style.display = 'none';
+    title.querySelector('h1').textContent = 'Pick a game!'; title.querySelector('p').textContent = 'Tap one on the tablet';
+    title.style.display = 'block'; title.className = '';
+  }
+  var PEDALS = { gas: [1, 0], brake: [0, 1], both: [1, 1], coast: [0, 0] };
+  function drive(word, held) {
+    var p = PEDALS[word]; begin(); Monster.pedals(p[0], p[1], held);
+  }
+  function monsterWord(word, fresh) { // never waits for the sound: the truck must answer the pedals at once
+    lastKey = 'tablet';
+    if (word === 'gomonster') { play('monster'); begin(); } else drive(word);
+    if (fresh) Sound.knock(function (ok) { if (ok) Sound.start(); hint.style.display = ok || current !== 'monster' || inMenu ? 'none' : 'block'; });
+  }
+  // The same kit of drawing tools the train uses, lent to monster.js.
+  var kit = {
+    art: function () { return A; }, width: function () { return W; }, blit: blit, pose: pose, cow: drawCow,
+    sky: function (t) { ctx.drawImage(sky, 0, 0); drawClouds(t); },
+    scroll: function (s, offset, y) {
+      var tile = s.c.width, x = -Math.round((((offset % A.TILE) + A.TILE) % A.TILE) * S);
+      for (; x < canvas.width; x += tile) ctx.drawImage(s.c, x, Math.round((y === undefined ? s.y : y) * S));
+    },
+    front: function (offset) { kit.scroll(A.front.plain[0], offset, A.front.y); },
+    fade: function (a) { ctx.globalAlpha = a; },
+    shade: function (x, y, rx, ry, dark) {
+      ctx.globalAlpha = dark; ctx.fillStyle = '#4a3320'; ctx.beginPath(); ctx.ellipse(x * S, y * S, rx * S, ry * S, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+    }
+  };
+  // With the remote or a keyboard: OK, right or up is the gas, left or down is the brake.
+  var keys = {};
+  function keyPedal(e, isDown) {
+    var name = { 13: 'gas', 32: 'gas', 38: 'gas', 39: 'gas', 37: 'brake', 40: 'brake' }[e.keyCode];
+    if (!name || current !== 'monster' || (inMenu && isDown)) return false;
+    keys[name] = isDown; lastKey = 'key ' + e.keyCode;
+    if (!e.repeat && isDown) { Sound.start(); if (onTV) goFull(); hint.style.display = 'none'; }
+    drive(keys.gas ? keys.brake ? 'both' : 'gas' : keys.brake ? 'brake' : 'coast', true);
+    return true;
+  }
+  function letGo() { keys = {}; Monster.pedals(false, false); }
+  window.addEventListener('keyup', function (e) { keyPedal(e, false); });
+  window.addEventListener('mouseup', letGo); window.addEventListener('blur', letGo);
+
   // The tablet's button (go/). If the TV won't play sound before its own OK button has been
   // pressed, taps still toot in silence and "Press OK to start" stays up.
   function fromTablet(act) {
@@ -348,14 +402,24 @@
     Sound.knock(function (ok) { if (ok) { Sound.start(); begin(); } act(!ok); });
   }
   function listenForTablet() {
-    var code = '', box = document.getElementById('tablet');
+    var code = '', lastWord = '', box = document.getElementById('tablet');
     try { code = TrainLink.tidy(localStorage.getItem('train-code')); } catch (e) { /* storage is off */ }
     if (!code) code = TrainLink.newCode();
     try { localStorage.setItem('train-code', code); } catch (e) { /* a new code next time */ }
     box.querySelector('b').textContent = code; box.style.display = 'block';
     var link = TrainLink.open(code, 'tv', function (word) {
-      if ((word !== 'hi' && word !== 'toot' && !PASSERS.hasOwnProperty(word)) || document.hidden) return;
-      link.send('here');
+      var pedal = PEDALS.hasOwnProperty(word), train = word === 'toot' || word === 'gotrain' || PASSERS.hasOwnProperty(word);
+      if ((word !== 'hi' && word !== 'menu' && word !== 'gomonster' && !pedal && !train) || document.hidden) return;
+      // a held pedal repeats itself three times a second: one answer is enough
+      var fresh = !pedal || word !== lastWord;
+      if (fresh) link.send('here');
+      if (word !== 'hi') lastWord = word;
+      if (word === 'menu') menu();
+      if (word === 'coast' && (current !== 'monster' || inMenu)) return;
+      if (pedal && (current !== 'monster' || inMenu)) play('monster'); // the TV was restarted: catch up with the tablet
+      if (pedal || word === 'gomonster') monsterWord(word, fresh);
+      if (train) play('train');
+      if (word === 'gotrain') fromTablet(function () {});
       if (word === 'toot') fromTablet(toot);
       if (PASSERS.hasOwnProperty(word)) fromTablet(function (silent) { pass(word, silent); });
     }, function (online) { if (online) link.send('here'); });
@@ -381,13 +445,15 @@
   }
   window.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey || e.keyCode === 27 || (e.keyCode >= 112 && e.keyCode <= 123)) return;
-    e.preventDefault(); if (e.repeat) return;
-    var extra = onTV ? '' : { 68: 'dino', 84: 'truck' }[e.keyCode]; // D and T on a computer, to try them out
+    e.preventDefault(); if (keyPedal(e, true) || e.repeat) return;
+    var extra = onTV || current !== 'train' ? '' : { 68: 'dino', 84: 'truck' }[e.keyCode]; // D and T on a computer, to try them out
     if (extra) { Sound.start(); begin(); pass(extra); return; }
     press('key ' + e.keyCode);
   });
   ['mousedown', 'touchend', 'click'].forEach(function (type) {
-    window.addEventListener(type, function (e) { if (e.cancelable) e.preventDefault(); press(type); }, { passive: false });
+    window.addEventListener(type, function (e) { if (e.cancelable) e.preventDefault();
+      if (current === 'monster' && !inMenu) { if (type === 'mousedown') { Sound.start(); drive(e.clientX > window.innerWidth / 2 ? 'gas' : 'brake', true); } return; }
+      press(type); }, { passive: false });
   });
   window.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   // On the TV only: the remote's Back button toots too, instead of leaving the page.
@@ -414,6 +480,11 @@
     var real = (now - prev) / 1000, dt = Math.min(0.05, Math.max(0, real)); prev = now;
     if (real > 1) { frames = 0; since = now; } // was paused
     clock += dt;
+    pollPads();
+    if (current === 'monster') Monster.frame(clock, dt); else trainFrame(dt);
+    count(now);
+  }
+  function trainFrame(dt) {
     // the pace swells and eases, and the chugging follows it
     var swell = Math.sin(clock * 0.21) * 0.6 + Math.sin(clock * 0.083) * 0.4, pace = 1 + swell * 0.14;
     dist += dt * pace;
@@ -421,7 +492,6 @@
     kick = Math.max(0, kick - dt * 3);
     var half = Math.floor(turn / Math.PI);
     if (half !== lastHalf) { lastHalf = half; puff(0.42, 130); }
-    pollPads();
 
     ctx.drawImage(sky, 0, 0);
     drawClouds(clock);
@@ -437,11 +507,12 @@
     drawTrain(clock);
     runSmoke(dt);
     scrollArea(A.front, SPEED.front);
-
+  }
+  function count(now) {
     frames++;
     if (now - since >= 2000) {
       var fps = frames * 1000 / (now - since);
-      stats.textContent = 'v12 | ' + Math.round(fps) + ' fps | ' + Math.round(H * S) + 'p | ' + lastKey + ' | sound ' + Sound.status();
+      stats.textContent = 'v13 | ' + Math.round(fps) + ' fps | ' + Math.round(H * S) + 'p | ' + lastKey + ' | sound ' + Sound.status();
       slow = fps < 33 ? slow + 1 : 0;
       if (slow >= 2 && S > 0.7) { setQuality(2 / 3); slow = 0; } // too slow: drop to 720p
       frames = 0; since = now;
@@ -449,6 +520,7 @@
   }
   // The installed TV app starts at 720p: that is the size that ran smoothly on the NU6950.
   setQuality(!window.TRAIN_APP && window.innerHeight * (window.devicePixelRatio || 1) >= 800 ? 1 : 2 / 3);
+  if (/monster/.test(location.hash)) play('monster'); // add #monster to the address to try the truck on a computer
   requestAnimationFrame(function (now) { prev = since = now; frame(now); });
   window.TRAIN_RUNNING = true; // tells the TV app's loader that this copy of the game works
 })();

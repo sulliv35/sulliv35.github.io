@@ -20,6 +20,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8ccdea; cur
 #tablet b { letter-spacing: .15em; font-size: 4.6vh; }
 #title.gone { opacity: 0; }
 #stats { position: absolute; right: 1.2vh; top: 1vh; font: 2.2vh sans-serif; color: #33384d; opacity: .6; }
+#hint { display: none; position: absolute; left: 50%; top: 4vh; -webkit-transform: translateX(-50%); transform: translateX(-50%); padding: 1vh 3.4vh;
+  font: 700 3.4vh "Trebuchet MS", sans-serif; color: #33384d; background: #ffd166; border-radius: 5vh; }
 #mute { display: none; position: absolute; left: 1.5vh; top: 1.5vh; padding: 1.2vh 2.4vh; border: 0; border-radius: 4vh;
   font: 700 16px sans-serif; color: #33384d; background: #ffd166; cursor: pointer; }
 </style>
@@ -27,11 +29,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8ccdea; cur
 <body>
 <canvas id="game"></canvas>
 <div id="title"><h1>Choo Choo Train</h1><p>Press OK to start</p><div id="tablet"><p>Tablet button: sulliv35.github.io/train/go &nbsp; Code: <b></b></p></div></div>
+<div id="hint">Press OK for sound</div>
 <div id="stats"></div>
 <button id="mute" type="button">Sound off</button>
-<script src="art.js?v=12"></script>
-<script src="sound.js?v=12"></script>
-<script src="link.js?v=12"></script>
-<script src="game.js?v=12"></script>
+<script src="art.js?v=13"></script>
+<script src="sound.js?v=13"></script>
+<script src="link.js?v=13"></script>
+<script src="monster.js?v=13"></script>
+<script src="game.js?v=13"></script>
 </body>
 </html>

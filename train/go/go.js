@@ -51,9 +51,46 @@
     if (Date.now() - (last[word] || 0) < 300) return; // little hands drum: a few a second is plenty
     last[word] = Date.now();
     if (word !== 'toot') stomp(side); else if (play.querySelectorAll('.puff').length < 20) steam(side);
+    tell(word);
+  }
+
+  /* ---- which game is showing. It always opens on the menu; holding both bottom corners for three seconds comes back to it ---- */
+  var view = 'menu', fingers = {}, leaving = 0, warning = 0;
+  function openView(name) {
+    view = name;
+    ['menu', 'train', 'monster'].forEach(function (id) { $(id).hidden = id !== name; });
+  }
+  function choose(game) { release(); openView(game); tell('go' + game); }
+  function tell(word) {
     if (link.send(word) && !waiting) waiting = setTimeout(function () { heard = 0; waiting = 0; look(); }, 4000);
   }
-  function up() { Array.prototype.forEach.call(play.querySelectorAll('.down'), function (s) { s.classList.remove('down'); }); }
+  function corner(x, y) { // generous: about a thumb's length each way
+    if (y < window.innerHeight * 0.6) return '';
+    return x < window.innerWidth * 0.18 ? 'left' : x > window.innerWidth * 0.82 ? 'right' : '';
+  }
+  function touching(what, value) { return Object.keys(fingers).some(function (id) { return fingers[id][what] === value; }); }
+  function corners() {
+    var both = view !== 'menu' && touching('corner', 'left') && touching('corner', 'right');
+    if (both && !leaving) {
+      warning = setTimeout(function () { $('leaving').hidden = false; }, 1000);
+      leaving = setTimeout(function () { release(); openView('menu'); tell('menu'); }, 3000);
+    }
+    if (!both) { clearTimeout(leaving); clearTimeout(warning); leaving = 0; $('leaving').hidden = true; }
+  }
+
+  /* ---- the pedals: while one is held it says so three times a second, so the TV can tell a held pedal from a lost tablet ---- */
+  var pressed = 'coast', repeat = 0;
+  function pedals() {
+    var gas = view === 'monster' && touching('pedal', 'gas'), brake = view === 'monster' && touching('pedal', 'brake');
+    var word = gas ? brake ? 'both' : 'gas' : brake ? 'brake' : 'coast';
+    $('gas').classList.toggle('down', gas); $('brake').classList.toggle('down', brake);
+    if (word === pressed) return;
+    pressed = word; clearInterval(repeat); tell(word);
+    var left = word === 'coast' ? 2 : Infinity; // letting go is said three times, in case one is lost
+    repeat = setInterval(function () { link.send(word); if (--left <= 0) clearInterval(repeat); }, 330);
+  }
+  function release() { fingers = {}; up(); pedals(); corners(); }
+  function up() { Array.prototype.forEach.call(play.querySelectorAll('.side.down'), function (s) { s.classList.remove('down'); }); }
   function goFull() {
     var el = document.documentElement;
     if (document.fullscreenElement || !el.requestFullscreen) return;
@@ -61,9 +98,15 @@
   }
   play.addEventListener('pointerdown', function (e) {
     if (e.target.closest('#status')) { hold(); return; }
-    var side = e.target.closest('.side'); if (side) tap(side);
+    var half = e.target.closest('.half'), side = e.target.closest('.side'), where = corner(e.clientX, e.clientY);
+    if (view === 'menu') { if (side) choose(side.getAttribute('data-game')); return; }
+    fingers[e.pointerId] = { corner: where, pedal: half && !where ? half.id : '' };
+    pedals(); corners();
+    if (side) tap(side);
   });
-  ['pointerup', 'pointercancel'].forEach(function (t) { window.addEventListener(t, function () { up(); clearTimeout(holding); }); });
+  ['pointerup', 'pointercancel'].forEach(function (t) { window.addEventListener(t, function (e) { delete fingers[e.pointerId]; pedals(); corners(); up(); clearTimeout(holding); }); });
+  window.addEventListener('blur', release);
+  document.addEventListener('visibilitychange', release);
   play.addEventListener('click', function () { goFull(); stayAwake(); });
   window.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
@@ -71,7 +114,7 @@
   var holding;
   function hold() { clearTimeout(holding); holding = setTimeout(function () { ask(saved()); }, 5000); }
   function ask(old) {
-    up(); play.hidden = true; setup.hidden = false; box.value = old; say.textContent = '';
+    if (link) release(); up(); play.hidden = true; setup.hidden = false; box.value = old; say.textContent = '';
     clearTimeout(giveUp); if (old) giveUp = setTimeout(function () { join(old); start(old); }, 30000); // opened by accident: go back
   }
   box.addEventListener('input', function () { clearTimeout(giveUp); });
