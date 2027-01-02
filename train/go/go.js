@@ -97,9 +97,9 @@
   /* ---- the pedals: while one is held it says so three times a second, so the TV can tell a held pedal from a lost tablet ---- */
   var pressed = 'coast', repeat = 0;
   function pedals() {
-    var gas = view === 'monster' && touching('pedal', 'gas'), brake = view === 'monster' && touching('pedal', 'brake');
-    var word = gas ? brake ? 'both' : 'gas' : brake ? 'brake' : 'coast';
-    $('gas').classList.toggle('down', gas); $('brake').classList.toggle('down', brake);
+    var gas = view === 'monster' && touching('pedal', 'gas'), back = view === 'monster' && touching('pedal', 'back');
+    var word = gas ? back ? 'both' : 'gas' : back ? 'back' : 'coast';
+    $('gas').classList.toggle('down', gas); $('back').classList.toggle('down', back);
     if (word === pressed) return;
     pressed = word; clearInterval(repeat); tell(word);
     var left = word === 'coast' ? 2 : Infinity; // letting go is said three times, in case one is lost

@@ -54,17 +54,17 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
 /* Pedals: each is pressed by its whole half of the screen, except the two bottom corners (the grown-ups' way out). */
 .half { position: relative; flex: 1; }
 .half > div { position: absolute; top: 4vh; bottom: 6vh; width: 54%; }
-#brake > div { right: 6%; } #gas > div { left: 6%; }
+#back > div { right: 6%; } #gas > div { left: 6%; }
 .lamp { position: absolute; left: 50%; top: 0; width: 19vh; height: 19vh; margin-left: -9.5vh; border-radius: 50%; box-sizing: border-box;
-  border: 1.6vh solid #fff8e7; background: #5c2522; }
-.lamp::after { content: ""; position: absolute; inset: -9vh; border-radius: 50%; opacity: 0; background: radial-gradient(rgba(255,60,45,.95) 25%, rgba(255,60,45,0) 70%); }
+  border: 1.6vh solid #fff8e7; background: #57431a; }
+.lamp::after { content: ""; position: absolute; inset: -9vh; border-radius: 50%; opacity: 0; background: radial-gradient(rgba(255,205,50,.95) 25%, rgba(255,205,50,0) 70%); }
 #gas .lamp { background: #22472a; } #gas .lamp::after { background: radial-gradient(rgba(70,255,100,.95) 25%, rgba(70,255,100,0) 70%); }
-.down .lamp { background: #ff3326; } #gas.down .lamp { background: #3df25c; } .down .lamp::after { opacity: 1; }
+.down .lamp { background: #ffc41f; } #gas.down .lamp { background: #3df25c; } .down .lamp::after { opacity: 1; }
 .pedal { position: absolute; left: 0; right: 0; top: 24vh; bottom: 0; border-radius: 5vh; box-sizing: border-box; background: #c7ccd9;
   border: 1.6vh solid #33384d; box-shadow: 0 3.4vh 0 #262a3b; transform-origin: 50% 100%; will-change: transform; }
-#brake .pedal { top: 36vh; } #gas .pedal { left: 14%; right: 14%; }
+#back .pedal { top: 36vh; } #gas .pedal { left: 14%; right: 14%; }
 .down .pedal { transform: translateY(3vh) scale(.95, .93); background: #9aa1b3; box-shadow: 0 .5vh 0 #262a3b; }
-.pedal i { display: block; height: 11%; margin: 7% 11% 0; border-radius: 2vh; background: #3f8f4b; } #brake .pedal i { background: #d14b42; }
+.pedal i { display: block; height: 11%; margin: 7% 11% 0; border-radius: 2vh; background: #3f8f4b; } #back .pedal i { background: #e0a020; }
 .pedal b { position: absolute; left: 0; right: 0; bottom: 7%; text-align: center; font-size: 8vh; line-height: 1; }
 @media (orientation: portrait) { .lamp { width: 24vw; height: 24vw; margin-left: -12vw; top: 8vh; } .pedal b { font-size: 9vw; } .half > div { width: 62%; } #gas .pedal { left: 6%; right: 6%; } }
 #monster { background: linear-gradient(#8ccdea 0 52%, #93c96b 52% 68%, #c4955f 68%); }
@@ -98,7 +98,7 @@ form button { margin-top: 14px; width: 100%; padding: 14px; border: 0; border-ra
   <div class="side" id="truck"><div class="button" role="button" aria-label="Monster truck"><img src="truck.png" alt="" draggable="false"><b>Vroom!</b></div></div>
   </div>
   <div class="game" id="monster" hidden>
-    <div class="half" id="brake"><div><div class="lamp"></div><div class="pedal" role="button" aria-label="Brake"><i></i><i></i><b>Stop</b></div></div></div>
+    <div class="half" id="back"><div><div class="lamp"></div><div class="pedal" role="button" aria-label="Reverse"><i></i><i></i><b>Back</b></div></div></div>
     <div class="half" id="gas"><div><div class="lamp"></div><div class="pedal" role="button" aria-label="Gas"><i></i><i></i><i></i><b>Go!</b></div></div></div>
   </div>
   <div class="game" id="colors" hidden>
@@ -125,7 +125,7 @@ form button { margin-top: 14px; width: 100%; padding: 14px; border: 0; border-ra
     <p id="say" role="status"></p>
   </form>
 </div>
-<script src="../link.js?v=14"></script>
-<script src="go.js?v=14"></script>
+<script src="../link.js?v=15"></script>
+<script src="go.js?v=15"></script>
 </body>
 </html>

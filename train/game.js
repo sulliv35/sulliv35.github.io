@@ -359,7 +359,8 @@
     title.querySelector('h1').textContent = 'Pick a game!'; title.querySelector('p').textContent = 'Tap one on the tablet';
     title.style.display = 'block'; title.className = '';
   }
-  var PEDALS = { gas: [1, 0], brake: [0, 1], both: [1, 1], coast: [0, 0] };
+  // 'brake' is what a tablet page opened before the reverse pedal still says for its left pedal
+  var PEDALS = { gas: [1, 0], back: [0, 1], brake: [0, 1], both: [1, 1], coast: [0, 0] };
   function drive(word, held) {
     var p = PEDALS[word]; begin(); Monster.pedals(p[0], p[1], held);
   }
@@ -401,14 +402,14 @@
       ctx.globalAlpha = dark; ctx.fillStyle = '#4a3320'; ctx.beginPath(); ctx.ellipse(x * S, y * S, rx * S, ry * S, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
     }
   };
-  // With the remote or a keyboard: OK, right or up is the gas, left or down is the brake.
+  // With the remote or a keyboard: OK, right or up is the gas, left or down is reverse.
   var keys = {};
   function keyPedal(e, isDown) {
-    var name = { 13: 'gas', 32: 'gas', 38: 'gas', 39: 'gas', 37: 'brake', 40: 'brake' }[e.keyCode];
+    var name = { 13: 'gas', 32: 'gas', 38: 'gas', 39: 'gas', 37: 'back', 40: 'back' }[e.keyCode];
     if (!name || current !== 'monster' || (inMenu && isDown)) return false;
     keys[name] = isDown; lastKey = 'key ' + e.keyCode;
     if (!e.repeat && isDown) { Sound.start(); if (onTV) goFull(); hint.style.display = 'none'; }
-    drive(keys.gas ? keys.brake ? 'both' : 'gas' : keys.brake ? 'brake' : 'coast', true);
+    drive(keys.gas ? keys.back ? 'both' : 'gas' : keys.back ? 'back' : 'coast', true);
     return true;
   }
   function letGo() { keys = {}; Monster.pedals(false, false); }
@@ -474,7 +475,7 @@
   });
   ['mousedown', 'touchend', 'click'].forEach(function (type) {
     window.addEventListener(type, function (e) { if (e.cancelable) e.preventDefault();
-      if (current === 'monster' && !inMenu) { if (type === 'mousedown') { Sound.start(); drive(e.clientX > window.innerWidth / 2 ? 'gas' : 'brake', true); } return; }
+      if (current === 'monster' && !inMenu) { if (type === 'mousedown') { Sound.start(); drive(e.clientX > window.innerWidth / 2 ? 'gas' : 'back', true); } return; }
       press(type); }, { passive: false });
   });
   window.addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -534,7 +535,7 @@
     frames++;
     if (now - since >= 2000) {
       var fps = frames * 1000 / (now - since);
-      stats.textContent = 'v14 | ' + Math.round(fps) + ' fps | ' + Math.round(H * S) + 'p | ' + lastKey + ' | sound ' + Sound.status();
+      stats.textContent = 'v15 | ' + Math.round(fps) + ' fps | ' + Math.round(H * S) + 'p | ' + lastKey + ' | sound ' + Sound.status();
       slow = fps < 33 ? slow + 1 : 0;
       if (slow >= 2 && S > 0.7) { setQuality(2 / 3); slow = 0; } // too slow: drop to 720p
       frames = 0; since = now;
