@@ -37,11 +37,20 @@ html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: non
 .down .button { transform: translateY(calc(var(--d) * .035)) scale(.98); box-shadow: 0 calc(var(--d) * .01) 0 var(--deep); }
 #dino.stomp img, #truck.stomp img { animation: stomp .5s ease-in-out; }
 @keyframes stomp { 20%, 60% { transform: translateY(-7%) rotate(-5deg); } 40%, 80% { transform: translateY(0) rotate(4deg); } }
-.pick { --deep: #d9a63a; position: relative; width: min(42vw, 100vh); height: min(74vh, 46vw); border-radius: 9vmin; background: #fff8e7;
+.pick { --deep: #d9a63a; position: relative; width: min(30vw, 100vh); height: min(74vh, 40vw); border-radius: 9vmin; background: #fff8e7;
   border: 1.4vmin solid #ffd166; box-sizing: border-box; box-shadow: 0 2.4vmin 0 var(--deep); }
 .pick img { position: absolute; left: 10%; top: 6%; width: 80%; height: 70%; object-fit: contain; pointer-events: none; }
-.pick b { position: absolute; left: 0; right: 0; bottom: 6%; text-align: center; font-size: 7vmin; line-height: 1; }
-@media (orientation: portrait) { .pick { width: 84vw; height: 38vh; } }
+.pick b { position: absolute; left: 0; right: 0; bottom: 6%; text-align: center; font-size: min(7vmin, 3.9vw); line-height: 1; }
+@media (orientation: portrait) { .pick { width: 84vw; height: 27vh; } .pick b { font-size: 6vmin; } }
+.swatch { position: absolute; left: 50%; top: 8%; width: min(22vw, 44vh); height: min(22vw, 44vh); transform: translateX(-50%); display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 6%; }
+.swatch i { border-radius: 18%; }
+@media (orientation: portrait) { .swatch { width: 18vh; height: 18vh; } }
+/* Nine squares fill the screen. While a color is being shown on the TV the others turn gray and its name lies across the middle. */
+#colors { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); background: #fff; }
+.square { background: var(--c); transition: background-color .5s; } .locked .square:not(.on) { background: var(--g); }
+#name { position: absolute; left: 0; right: 0; top: 50%; padding: 1vh 0 4vh; text-align: center; font-size: min(24vw, 46vh); line-height: 1.1;
+  opacity: 0; transform: translateY(-50%) scale(1, .6); transition: opacity .35s, transform .35s; pointer-events: none; }
+.locked #name { opacity: 1; transform: translateY(-50%); }
 /* Pedals: each is pressed by its whole half of the screen, except the two bottom corners (the grown-ups' way out). */
 .half { position: relative; flex: 1; }
 .half > div { position: absolute; top: 4vh; bottom: 6vh; width: 54%; }
@@ -81,6 +90,7 @@ form button { margin-top: 14px; width: 100%; padding: 14px; border: 0; border-ra
   <div class="game" id="menu">
     <div class="side" data-game="train"><div class="pick" role="button" aria-label="Train game"><img src="engine.png" alt="" draggable="false"><b>Train</b></div></div>
     <div class="side" data-game="monster"><div class="pick" role="button" aria-label="Monster truck game"><img src="monster.png" alt="" draggable="false"><b>Monster truck</b></div></div>
+    <div class="side" data-game="colors"><div class="pick" role="button" aria-label="Color game"><div class="swatch"><i style="background:#e0312f"></i><i style="background:#ff8b1a"></i><i style="background:#ffd82b"></i><i style="background:#3fa648"></i><i style="background:#3f9bea"></i><i style="background:#8643c6"></i><i style="background:#ff93c4"></i><i style="background:#8a5230"></i><i style="background:#1d1d26"></i></div><b>Colors</b></div></div>
   </div>
   <div class="game" id="train" hidden>
   <div class="side" id="toot"><div class="button" role="button" aria-label="Choo choo"><img src="engine.png" alt="" draggable="false"><b>Choo choo!</b></div></div>
@@ -90,6 +100,18 @@ form button { margin-top: 14px; width: 100%; padding: 14px; border: 0; border-ra
   <div class="game" id="monster" hidden>
     <div class="half" id="brake"><div><div class="lamp"></div><div class="pedal" role="button" aria-label="Brake"><i></i><i></i><b>Stop</b></div></div></div>
     <div class="half" id="gas"><div><div class="lamp"></div><div class="pedal" role="button" aria-label="Gas"><i></i><i></i><i></i><b>Go!</b></div></div></div>
+  </div>
+  <div class="game" id="colors" hidden>
+    <div class="square" data-color="red" role="button" aria-label="Red" style="--c:#e0312f;--g:rgb(160,160,160)"></div>
+    <div class="square" data-color="orange" role="button" aria-label="Orange" style="--c:#ff8b1a;--g:rgb(202,202,202)"></div>
+    <div class="square" data-color="yellow" role="button" aria-label="Yellow" style="--c:#ffd82b;--g:rgb(238,238,238)"></div>
+    <div class="square" data-color="green" role="button" aria-label="Green" style="--c:#3fa648;--g:rgb(184,184,184)"></div>
+    <div class="square" data-color="blue" role="button" aria-label="Blue" style="--c:#3f9bea;--g:rgb(226,226,226)"></div>
+    <div class="square" data-color="purple" role="button" aria-label="Purple" style="--c:#8643c6;--g:rgb(172,172,172)"></div>
+    <div class="square" data-color="pink" role="button" aria-label="Pink" style="--c:#ff93c4;--g:rgb(216,216,216)"></div>
+    <div class="square" data-color="brown" role="button" aria-label="Brown" style="--c:#8a5230;--g:rgb(146,146,146)"></div>
+    <div class="square" data-color="black" role="button" aria-label="Black" style="--c:#1d1d26;--g:rgb(92,92,92)"></div>
+    <div id="name" role="status"></div>
   </div>
   <div id="leaving" hidden>Keep holding for the menu…</div>
   <div id="status"><span></span><i></i></div>
@@ -103,7 +125,7 @@ form button { margin-top: 14px; width: 100%; padding: 14px; border: 0; border-ra
     <p id="say" role="status"></p>
   </form>
 </div>
-<script src="../link.js?v=13"></script>
-<script src="go.js?v=13"></script>
+<script src="../link.js?v=14"></script>
+<script src="go.js?v=14"></script>
 </body>
 </html>

@@ -327,7 +327,7 @@
     if (inMenu) play(current);
     Sound.start();
     if (onTV) goFull();
-    begin(); if (current === 'train') toot();
+    begin(); if (current === 'train') toot(); else if (current === 'colors') nextColor();
   }
   function begin() {
     title.className = 'gone';
@@ -350,11 +350,12 @@
     if (inMenu) { inMenu = false; Sound.hush(false); title.querySelector('h1').textContent = heading; title.querySelector('p').textContent = ask; }
     if (game === current) return;
     current = game; passing = []; Sound.use(game);
-    if (game === 'monster') Monster.enter(kit); else { Sound.motor(0); hint.style.display = 'none'; }
+    Colors.leave(); if (game === 'monster') Monster.enter(kit); else { Sound.motor(0); hint.style.display = 'none'; }
+    if (game === 'colors') Colors.enter(kit);
   }
   var heading = title.querySelector('h1').textContent, ask = 'Press OK to start';
   function menu() { // the game just left idles quietly behind the title
-    inMenu = true; Monster.pedals(false, false); Sound.hush(true); hint.style.display = 'none';
+    inMenu = true; Monster.pedals(false, false); if (current === 'colors') Colors.enter(kit); Sound.hush(true); hint.style.display = 'none';
     title.querySelector('h1').textContent = 'Pick a game!'; title.querySelector('p').textContent = 'Tap one on the tablet';
     title.style.display = 'block'; title.className = '';
   }
@@ -367,6 +368,22 @@
     if (word === 'gomonster') { play('monster'); begin(); } else drive(word);
     if (fresh) Sound.knock(function (ok) { if (ok) Sound.start(); hint.style.display = ok || current !== 'monster' || inMenu ? 'none' : 'block'; });
   }
+  // The color game. Its words are the nine color names themselves.
+  function isColor(word) { return Colors.names.indexOf(word) >= 0; }
+  function colorWord(word) { // like the truck, never waits for the sound
+    lastKey = 'tablet'; play('colors'); begin();
+    if (isColor(word)) Colors.pick(word);
+    Sound.knock(function (ok) {
+      if (ok) { Sound.start(); if (isColor(word)) Sound.say(word); }
+      hint.style.display = ok || current !== 'colors' || inMenu ? 'none' : 'block';
+    });
+  }
+  var turnOf = -1;
+  function nextColor() { // with the remote, a mouse or a keyboard: each press shows the next color
+    hint.style.display = 'none';
+    if (Colors.showing()) return;
+    turnOf = (turnOf + 1) % Colors.names.length; Colors.pick(Colors.names[turnOf]); Sound.say(Colors.names[turnOf]);
+  }
   // The same kit of drawing tools the train uses, lent to monster.js.
   var kit = {
     art: function () { return A; }, width: function () { return W; }, blit: blit, pose: pose, cow: drawCow,
@@ -376,6 +393,9 @@
       for (; x < canvas.width; x += tile) ctx.drawImage(s.c, x, Math.round((y === undefined ? s.y : y) * S));
     },
     front: function (offset) { kit.scroll(A.front.plain[0], offset, A.front.y); },
+    thread: function (x, y, x2, y2, col, w, sag, bendX) { // a line that bends through its middle
+      ctx.strokeStyle = col; ctx.lineWidth = w * S; ctx.beginPath(); ctx.moveTo(x * S, y * S); ctx.quadraticCurveTo((bendX === undefined ? (x + x2) / 2 : bendX) * S, ((y + y2) / 2 + sag) * S, x2 * S, y2 * S); ctx.stroke();
+    },
     fade: function (a) { ctx.globalAlpha = a; },
     shade: function (x, y, rx, ry, dark) {
       ctx.globalAlpha = dark; ctx.fillStyle = '#4a3320'; ctx.beginPath(); ctx.ellipse(x * S, y * S, rx * S, ry * S, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
@@ -408,8 +428,8 @@
     try { localStorage.setItem('train-code', code); } catch (e) { /* a new code next time */ }
     box.querySelector('b').textContent = code; box.style.display = 'block';
     var link = TrainLink.open(code, 'tv', function (word) {
-      var pedal = PEDALS.hasOwnProperty(word), train = word === 'toot' || word === 'gotrain' || PASSERS.hasOwnProperty(word);
-      if ((word !== 'hi' && word !== 'menu' && word !== 'gomonster' && !pedal && !train) || document.hidden) return;
+      var pedal = PEDALS.hasOwnProperty(word), train = word === 'toot' || word === 'gotrain' || PASSERS.hasOwnProperty(word), color = word === 'gocolors' || isColor(word);
+      if ((word !== 'hi' && word !== 'menu' && word !== 'gomonster' && !pedal && !train && !color) || document.hidden) return;
       // a held pedal repeats itself three times a second: one answer is enough
       var fresh = !pedal || word !== lastWord;
       if (fresh) link.send('here');
@@ -418,11 +438,13 @@
       if (word === 'coast' && (current !== 'monster' || inMenu)) return;
       if (pedal && (current !== 'monster' || inMenu)) play('monster'); // the TV was restarted: catch up with the tablet
       if (pedal || word === 'gomonster') monsterWord(word, fresh);
+      if (color) colorWord(word);
       if (train) play('train');
       if (word === 'gotrain') fromTablet(function () {});
       if (word === 'toot') fromTablet(toot);
       if (PASSERS.hasOwnProperty(word)) fromTablet(function (silent) { pass(word, silent); });
     }, function (online) { if (online) link.send('here'); });
+    Colors.onDone = function () { link.send('done'); };
   }
   if (onTV || /tablet/.test(location.hash)) quietly(listenForTablet); // add #tablet to the address to try it on a computer
 
@@ -481,7 +503,7 @@
     if (real > 1) { frames = 0; since = now; } // was paused
     clock += dt;
     pollPads();
-    if (current === 'monster') Monster.frame(clock, dt); else trainFrame(dt);
+    if (current === 'monster') Monster.frame(clock, dt); else if (current === 'colors') Colors.frame(clock, dt); else trainFrame(dt);
     count(now);
   }
   function trainFrame(dt) {
@@ -512,7 +534,7 @@
     frames++;
     if (now - since >= 2000) {
       var fps = frames * 1000 / (now - since);
-      stats.textContent = 'v13 | ' + Math.round(fps) + ' fps | ' + Math.round(H * S) + 'p | ' + lastKey + ' | sound ' + Sound.status();
+      stats.textContent = 'v14 | ' + Math.round(fps) + ' fps | ' + Math.round(H * S) + 'p | ' + lastKey + ' | sound ' + Sound.status();
       slow = fps < 33 ? slow + 1 : 0;
       if (slow >= 2 && S > 0.7) { setQuality(2 / 3); slow = 0; } // too slow: drop to 720p
       frames = 0; since = now;
@@ -520,6 +542,7 @@
   }
   // The installed TV app starts at 720p: that is the size that ran smoothly on the NU6950.
   setQuality(!window.TRAIN_APP && window.innerHeight * (window.devicePixelRatio || 1) >= 800 ? 1 : 2 / 3);
+  if (/colors/.test(location.hash)) play('colors'); // add #colors to the address to try it on a computer
   if (/monster/.test(location.hash)) play('monster'); // add #monster to the address to try the truck on a computer
   requestAnimationFrame(function (now) { prev = since = now; frame(now); });
   window.TRAIN_RUNNING = true; // tells the TV app's loader that this copy of the game works

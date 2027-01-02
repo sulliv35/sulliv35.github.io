@@ -25,6 +25,7 @@
     if (link) link.close();
     heard = 0; waiting = 0;
     link = TrainLink.open(code, 'tablet', function (word) {
+      if (word === 'done') { unlock(); return; }
       if (word !== 'here') return;
       heard = Date.now(); clearTimeout(waiting); waiting = 0; look();
       if (found) { var f = found; found = null; f(); }
@@ -58,12 +59,27 @@
   var view = 'menu', fingers = {}, leaving = 0, warning = 0;
   function openView(name) {
     view = name;
-    ['menu', 'train', 'monster'].forEach(function (id) { $(id).hidden = id !== name; });
+    unlock();
+    ['menu', 'train', 'monster', 'colors'].forEach(function (id) { $(id).hidden = id !== name; });
   }
   function choose(game) { release(); openView(game); tell('go' + game); }
   function tell(word) {
-    if (link.send(word) && !waiting) waiting = setTimeout(function () { heard = 0; waiting = 0; look(); }, 4000);
+    var sent = link.send(word);
+    if (sent && !waiting) waiting = setTimeout(function () { heard = 0; waiting = 0; unlock(); look(); }, 4000); // no answer: nothing to wait for
+    return sent;
   }
+  /* ---- the color squares: one at a time. The rest stay locked until the TV says its picture is back in full color ---- */
+  var locked = 0;
+  function square(el) {
+    if (locked || !el) return;
+    var name = el.getAttribute('data-color'), card = $('name');
+    Array.prototype.forEach.call(play.querySelectorAll('.square'), function (s) { s.classList.toggle('on', s === el); });
+    card.textContent = name.charAt(0).toUpperCase() + name.slice(1); card.style.color = getComputedStyle(el).getPropertyValue('--c');
+    card.style.background = /yellow|orange|pink/.test(name) ? '#1d1d26' : '#fff'; // light colors read better on dark
+    $('colors').classList.add('locked');
+    locked = setTimeout(unlock, tell(name) ? 12000 : 2500); // in case the TV's word is lost, or there is no connection
+  }
+  function unlock() { clearTimeout(locked); locked = 0; $('colors').classList.remove('locked'); }
   function corner(x, y) { // generous: about a thumb's length each way
     if (y < window.innerHeight * 0.6) return '';
     return x < window.innerWidth * 0.18 ? 'left' : x > window.innerWidth * 0.82 ? 'right' : '';
@@ -97,12 +113,13 @@
     el.requestFullscreen({ navigationUI: 'hide' }).catch(function () {});
   }
   play.addEventListener('pointerdown', function (e) {
-    if (e.target.closest('#status')) { hold(); return; }
+    if (e.target.closest('#status')) { hold(); if (view !== 'colors') return; }
     var half = e.target.closest('.half'), side = e.target.closest('.side'), where = corner(e.clientX, e.clientY);
     if (view === 'menu') { if (side) choose(side.getAttribute('data-game')); return; }
     fingers[e.pointerId] = { corner: where, pedal: half && !where ? half.id : '' };
     pedals(); corners();
     if (side) tap(side);
+    if (view === 'colors' && !leaving) square(document.elementsFromPoint(e.clientX, e.clientY).filter(function (el) { return el.className.indexOf('square') === 0; })[0]);
   });
   ['pointerup', 'pointercancel'].forEach(function (t) { window.addEventListener(t, function (e) { delete fingers[e.pointerId]; pedals(); corners(); up(); clearTimeout(holding); }); });
   window.addEventListener('blur', release);

@@ -22,6 +22,10 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8ccdea; cur
 #stats { position: absolute; right: 1.2vh; top: 1vh; font: 2.2vh sans-serif; color: #33384d; opacity: .6; }
 #hint { display: none; position: absolute; left: 50%; top: 4vh; -webkit-transform: translateX(-50%); transform: translateX(-50%); padding: 1vh 3.4vh;
   font: 700 3.4vh "Trebuchet MS", sans-serif; color: #33384d; background: #ffd166; border-radius: 5vh; }
+#color { position: absolute; left: 50%; top: 9%; padding: 1vh 7vh 2.4vh; border-radius: 7vh; opacity: 0; white-space: nowrap;
+  font: 700 19vh/1.1 "Arial Rounded MT Bold", "Nunito", "SamsungOneUI", "Trebuchet MS", sans-serif;
+  -webkit-transform: translateX(-50%) scale(.7); transform: translateX(-50%) scale(.7); transition: opacity .5s, transform .5s; }
+#color.on { opacity: 1; -webkit-transform: translateX(-50%); transform: translateX(-50%) scale(1); }
 #mute { display: none; position: absolute; left: 1.5vh; top: 1.5vh; padding: 1.2vh 2.4vh; border: 0; border-radius: 4vh;
   font: 700 16px sans-serif; color: #33384d; background: #ffd166; cursor: pointer; }
 </style>
@@ -29,13 +33,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #8ccdea; cur
 <body>
 <canvas id="game"></canvas>
 <div id="title"><h1>Choo Choo Train</h1><p>Press OK to start</p><div id="tablet"><p>Tablet button: sulliv35.github.io/train/go &nbsp; Code: <b></b></p></div></div>
+<div id="color"></div>
 <div id="hint">Press OK for sound</div>
 <div id="stats"></div>
 <button id="mute" type="button">Sound off</button>
-<script src="art.js?v=13"></script>
-<script src="sound.js?v=13"></script>
-<script src="link.js?v=13"></script>
-<script src="monster.js?v=13"></script>
-<script src="game.js?v=13"></script>
+<script src="art.js?v=14"></script>
+<script src="sound.js?v=14"></script>
+<script src="link.js?v=14"></script>
+<script src="monster.js?v=14"></script>
+<script src="colors.js?v=14"></script>
+<script src="game.js?v=14"></script>
 </body>
 </html>
