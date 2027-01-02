@@ -561,6 +561,41 @@ var Art = (function () {
         near: leg('#8f86d8', 46, 104), far: leg('#736abf', 46, 104), hips: [[-54, -98], [88, -102]]
       }
     ];
+
+    /* ---- monster trucks: they drive to the left. Origin of a body: on the ground, under its middle ---- */
+    A.tyre = sprite(172, 172, 86, 86, function (g) {
+      for (i = 0; i < 16; i++) { g.save(); g.rotate(i / 16 * TAU); box(g, '#262a3b', -10, -84, 20, 22, 5); g.restore(); }
+      oval(g, '#33384d', 0, 0, 76); oval(g, '#4a5069', 0, 0, 56); oval(g, '#33384d', 0, 0, 48); oval(g, '#e6e9f1', 0, 0, 42);
+      for (i = 0; i < 6; i++) { var a = i / 6 * TAU; oval(g, '#7c8296', Math.cos(a) * 27, Math.sin(a) * 27, 8); }
+      oval(g, '#ffd166', 0, 0, 13);
+    });
+    A.trucks = [['#3a7bd5', '#2b5da6', '#ffd166', '#f08f4f', 'cat'], ['#f28a30', '#cf6c1b', '#fff3c4', '#ffd166', 'frog'], ['#9a55c9', '#773da0', '#b8ec6a', '#7fc44a', 'bunny']].map(function (c) {
+      return sprite(520, 340, 265, 330, function (g) {
+        // axles and springs
+        box(g, '#4a5069', -190, -128, 376, 22, 8); line(g, '#7c8296', 12, [-130, -80, -84, -150]); line(g, '#7c8296', 12, [130, -80, 84, -150]);
+        line(g, '#ffd166', 9, [-130, -80, -150, -150]); line(g, '#ffd166', 9, [130, -80, 150, -150]);
+        // roll bar, lamps, exhaust
+        line(g, '#33384d', 11, [66, -190, 66, -292, 96, -292, 132, -190]);
+        [20, 48].forEach(function (x) { oval(g, '#dda63a', x - 42, -318, 13, 11); oval(g, '#fff6cf', x - 46, -318, 8, 8); });
+        line(g, '#c7ccd9', 15, [158, -190, 158, -252, 174, -266]);
+        // cab with a driver
+        path(g, c[0], 'M-74 -216 L-46 -296 Q-42 -308 -28 -308 L48 -308 Q62 -308 62 -294 L62 -200 L-74 -200Z');
+        path(g, '#cfeaf7', 'M-54 -218 L-32 -286 Q-30 -292 -24 -292 L42 -292 Q48 -292 48 -286 L48 -212 L-54 -212Z');
+        g.save(); g.beginPath(); g.rect(-60, -306, 108, 94); g.clip();
+        var h = A.heads[c[4]]; g.drawImage(h.c, 4 - h.ax * 0.92, -208 - h.ay * 0.92, h.w * 0.92, h.h * 0.92); g.restore();
+        line(g, c[1], 8, [-20, -296, -20, -212]);
+        // body: bonnet to the left, load bed to the right
+        path(g, c[0], 'M-228 -140 L-226 -184 Q-224 -206 -200 -210 L-70 -222 L62 -222 L66 -208 L206 -208 Q218 -208 218 -196 L214 -136 L190 -136 Q176 -176 130 -176 Q84 -176 70 -128 L-70 -128 Q-84 -176 -130 -176 Q-176 -176 -190 -140Z');
+        path(g, c[1], 'M-70 -150 L72 -150 L70 -128 L-70 -128Z'); box(g, c[1], 62, -214, 158, 12, 6);
+        line(g, c[1], 4, [-64, -214, -64, -152]); line(g, c[1], 4, [56, -214, 56, -152]); box(g, '#fff8e7', 28, -194, 20, 7, 3);
+        // flames
+        path(g, c[3], 'M-224 -184 Q-190 -208 -150 -202 Q-100 -202 -58 -184 Q-84 -184 -98 -176 Q-60 -170 -24 -178 Q-50 -156 -88 -158 Q-102 -178 -130 -180 Q-170 -180 -188 -156 L-226 -160Z');
+        path(g, c[2], 'M-225 -178 Q-190 -198 -150 -194 Q-120 -194 -92 -186 Q-106 -182 -108 -178 Q-130 -186 -150 -182 Q-178 -176 -192 -162 L-226 -166Z');
+        // bumper and headlamp
+        box(g, '#c7ccd9', -246, -152, 44, 20, 9); box(g, '#c7ccd9', 198, -150, 34, 18, 8);
+        oval(g, '#dda63a', -220, -184, 12, 14); oval(g, '#fff6cf', -223, -184, 8, 11);
+      });
+    });
     return A;
   }
   return { build: build };

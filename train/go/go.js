@@ -33,7 +33,7 @@
   }
   function start(code) { save(code); setup.hidden = true; play.hidden = false; box.blur(); look(); stayAwake(); }
 
-  /* ---- the buttons: each owns its whole half of the screen, and its id is the word it sends ---- */
+  /* ---- the buttons: each owns its whole share of the screen, and its id is the word it sends ---- */
   var last = {};
   function steam(side) {
     for (var i = 0; i < 5; i++) {
@@ -50,7 +50,7 @@
     side.classList.add('down');
     if (Date.now() - (last[word] || 0) < 300) return; // little hands drum: a few a second is plenty
     last[word] = Date.now();
-    if (word === 'dino') stomp(side); else if (play.querySelectorAll('.puff').length < 20) steam(side);
+    if (word !== 'toot') stomp(side); else if (play.querySelectorAll('.puff').length < 20) steam(side);
     if (link.send(word) && !waiting) waiting = setTimeout(function () { heard = 0; waiting = 0; look(); }, 4000);
   }
   function up() { Array.prototype.forEach.call(play.querySelectorAll('.down'), function (s) { s.classList.remove('down'); }); }

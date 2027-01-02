@@ -2,7 +2,7 @@
      ride.mp3     music and chugging, looped by the browser's ordinary audio player,
                   which reads well ahead and so rides out moments when the TV is busy
      whistle.mp3  the choo-choo, kept in memory so it answers a press at once
-     roar-*.mp3   one for each dinosaur, kept in memory too
+     roar-*.mp3   one for each dinosaur, and truck-*.mp3 one for each monster truck, kept in memory too
    The installed TV app carries its own copies. If a sound changes, give it a new file name. */
 var Sound = (function () {
   'use strict';
@@ -32,7 +32,7 @@ var Sound = (function () {
       decode(bytes, function (b) { clips[name] = b; if (owed === name) { owed = ''; play(name); } });
     });
   }
-  ['whistle', 'roar-rex', 'roar-tri', 'roar-long'].forEach(function (name) {
+  ['whistle', 'roar-rex', 'roar-tri', 'roar-long', 'truck-deep', 'truck-mid', 'truck-high'].forEach(function (name) {
     fetchBytes(name + '.mp3', function (b) { packed[name] = b; unpack(); });
   });
   function open() {

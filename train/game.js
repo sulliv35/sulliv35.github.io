@@ -194,20 +194,37 @@
     leg(36, 8, front); leg(-48, 4, rear);
   }
 
-  /* ---- dinosaurs: the tablet's second button sends one running past, each kind in turn ---- */
-  var ROARS = ['roar-rex', 'roar-tri', 'roar-long'], dinos = [], dinoTurn = 0, lastDino = -9;
-  function dino(silent) {
-    if (clock - lastDino < 1.5) return; // button mashing: one at a time
-    lastDino = clock;
-    dinos.push({ n: dinoTurn, x: W + 320, t: clock });
-    if (!silent) Sound.play(ROARS[dinoTurn]);
-    dinoTurn = (dinoTurn + 1) % ROARS.length;
+  /* ---- passers-by: each of the tablet's other buttons sends one across from right to left, every kind in turn ---- */
+  var PASSERS = {
+    dino: { speed: 480, sounds: ['roar-rex', 'roar-tri', 'roar-long'], draw: drawDino },
+    truck: { speed: 620, sounds: ['truck-deep', 'truck-mid', 'truck-high'], draw: drawTruck }
+  };
+  var passing = [];
+  function pass(name, silent) {
+    var p = PASSERS[name];
+    if (clock - p.last < 1.5) return; // button mashing: one at a time
+    var n = p.turn || 0; p.last = clock; p.turn = (n + 1) % p.sounds.length;
+    passing.push({ kind: p, n: n, x: W + 320, t: clock });
+    if (!silent) Sound.play(p.sounds[n]);
   }
-  function runDinos(t, dt) {
-    for (var i = dinos.length - 1; i >= 0; i--) {
-      dinos[i].x -= 480 * dt;
-      if (dinos[i].x < -330) dinos.splice(i, 1); else drawDino(dinos[i], t);
+  function runPassers(t, dt) {
+    for (var i = passing.length - 1; i >= 0; i--) {
+      var o = passing[i]; o.x -= o.kind.speed * dt;
+      if (o.x < -420) passing.splice(i, 1); else o.kind.draw(o, t);
     }
+  }
+  function drawTruck(o, t) {
+    var a = t - o.t, y = 730, i, q, bump = function (p) { return Math.abs(Math.sin(a * 5.5 + p)) * 9; };
+    for (i = 0; i < 5; i++) { // dust behind
+      q = (a * 1.6 + i / 5) % 1;
+      ctx.globalAlpha = 0.7 * (1 - q); pose(A.puffs[i % 3], o.x + 200 + q * 170, y - 14 - q * 46, 0, 0.25 + q * 0.5, 0.25 + q * 0.5);
+    }
+    ctx.globalAlpha = 0.2; ctx.fillStyle = '#284628'; ctx.beginPath();
+    ctx.ellipse(o.x * S, y * S, 225 * S, 12 * S, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+    var front = bump(0), rear = bump(1.1), spin = -a * 9;
+    pose(A.tyre, o.x - 108, y - 82, spin, 0.9, 0.9); pose(A.tyre, o.x + 150, y - 82, spin, 0.9, 0.9); // far side
+    pose(A.trucks[o.n], o.x, y - 8 - (front + rear) * 0.7, (rear - front) * 0.004 + Math.sin(a * 11) * 0.008, 1, 1);
+    pose(A.tyre, o.x - 130, y - 84 - front, spin, 1, 1); pose(A.tyre, o.x + 130, y - 84 - rear, spin, 1, 1);
   }
   function drawDino(o, t) {
     var d = A.dinos[o.n], a = (t - o.t) * 9, y = 728, hop = Math.abs(Math.sin(a)) * 16, two = d.hips.length === 1, k;
@@ -235,7 +252,7 @@
   function trainX() { return Math.round((W - 1290) / 2) + 15; }
   function wheelAt(s, r, x) { pose(s, x, RAIL - r, turn * 50 / r, 1, 1); }
   function rider(name, x, y, t, p) {
-    var joy = t < tootUntil || dinos.length ? Math.abs(Math.sin(t * 9 + p)) * 11 : 0;
+    var joy = t < tootUntil || passing.length ? Math.abs(Math.sin(t * 9 + p)) * 11 : 0;
     pose(A.heads[name], x, y + Math.sin(t * 3 + p) * 2 - joy, Math.sin(t * 1.7 + p) * 0.06, 0.94, 0.94);
   }
   function drawTrain(t) {
@@ -337,10 +354,10 @@
     try { localStorage.setItem('train-code', code); } catch (e) { /* a new code next time */ }
     box.querySelector('b').textContent = code; box.style.display = 'block';
     var link = TrainLink.open(code, 'tv', function (word) {
-      if (['hi', 'toot', 'dino'].indexOf(word) < 0 || document.hidden) return;
+      if ((word !== 'hi' && word !== 'toot' && !PASSERS.hasOwnProperty(word)) || document.hidden) return;
       link.send('here');
       if (word === 'toot') fromTablet(toot);
-      if (word === 'dino') fromTablet(dino);
+      if (PASSERS.hasOwnProperty(word)) fromTablet(function (silent) { pass(word, silent); });
     }, function (online) { if (online) link.send('here'); });
   }
   if (onTV || /tablet/.test(location.hash)) quietly(listenForTablet); // add #tablet to the address to try it on a computer
@@ -365,7 +382,8 @@
   window.addEventListener('keydown', function (e) {
     if (e.ctrlKey || e.metaKey || e.altKey || e.keyCode === 27 || (e.keyCode >= 112 && e.keyCode <= 123)) return;
     e.preventDefault(); if (e.repeat) return;
-    if (!onTV && e.keyCode === 68) { Sound.start(); begin(); dino(); return; } // D on a computer, to try the dinosaurs
+    var extra = onTV ? '' : { 68: 'dino', 84: 'truck' }[e.keyCode]; // D and T on a computer, to try them out
+    if (extra) { Sound.start(); begin(); pass(extra); return; }
     press('key ' + e.keyCode);
   });
   ['mousedown', 'touchend', 'click'].forEach(function (type) {
@@ -414,7 +432,7 @@
     scrollArea(A.fieldB, SPEED.mid);
     runLane(mid, clock, dt);
     runDeer(clock, dt);
-    runDinos(clock, dt);
+    runPassers(clock, dt);
     scroll(A.track, dist * SPEED.track);
     drawTrain(clock);
     runSmoke(dt);
@@ -423,7 +441,7 @@
     frames++;
     if (now - since >= 2000) {
       var fps = frames * 1000 / (now - since);
-      stats.textContent = 'v11 | ' + Math.round(fps) + ' fps | ' + Math.round(H * S) + 'p | ' + lastKey + ' | sound ' + Sound.status();
+      stats.textContent = 'v12 | ' + Math.round(fps) + ' fps | ' + Math.round(H * S) + 'p | ' + lastKey + ' | sound ' + Sound.status();
       slow = fps < 33 ? slow + 1 : 0;
       if (slow >= 2 && S > 0.7) { setQuality(2 / 3); slow = 0; } // too slow: drop to 720p
       frames = 0; since = now;
