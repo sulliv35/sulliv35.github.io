@@ -535,7 +535,7 @@
     frames++;
     if (now - since >= 2000) {
       var fps = frames * 1000 / (now - since);
-      stats.textContent = 'v15 | ' + Math.round(fps) + ' fps | ' + Math.round(H * S) + 'p | ' + lastKey + ' | sound ' + Sound.status();
+      stats.textContent = 'v16 | ' + Math.round(fps) + ' fps | ' + Math.round(H * S) + 'p | ' + lastKey + ' | sound ' + Sound.status();
       slow = fps < 33 ? slow + 1 : 0;
       if (slow >= 2 && S > 0.7) { setQuality(2 / 3); slow = 0; } // too slow: drop to 720p
       frames = 0; since = now;

@@ -1,7 +1,7 @@
 """Makes the color game's sounds.
 usage: python3 make_colors.py <output folder> [<model.onnx> <voice.bin>]   (needs numpy and ffmpeg; the voice also needs onnxruntime)
   colors-ride.mp3  a slow, quiet tune for harp and soft strings, made from scratch here
-  color-<name>.mp3 the nine color names, spoken by Kokoro-82M (free to use, Apache 2.0): model_quantized.onnx from
+  say-<name>.mp3   the nine color names, spoken by Kokoro-82M (free to use, Apache 2.0): model_quantized.onnx from
                    huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX and the voice af_heart.bin from the kokoro-js package"""
 import pathlib, subprocess, sys, wave
 import numpy as np
@@ -44,10 +44,16 @@ if len(sys.argv) > 3:
     LETTERS['ŋ'] = 112
     model = ort.InferenceSession(sys.argv[2]); voice = np.fromfile(sys.argv[3], '<f4').reshape(-1, 1, 256)
     for name, sounds in WORDS.items():
-        ids = [LETTERS[c] for c in sounds + '.']
-        y = model.run(None, {'input_ids': np.array([[0] + ids + [0]], np.int64), 'style': voice[len(ids)], 'speed': np.array([.8], np.float32)})[0].ravel()
-        loud = np.flatnonzero(np.abs(y) > .012); y = y[max(0, loud[0] - 700):loud[-1] + 2400]
+        # Said alone, the voice puts an "uh" in front of the word and a hiss after it.
+        # So it says the word three times, and only the middle one is kept.
+        ids = [LETTERS[c] for c in '. '.join([sounds] * 3) + '.']
+        y = model.run(None, {'input_ids': np.array([[0] + ids + [0]], np.int64), 'style': voice[len(ids)], 'speed': np.array([.62], np.float32)})[0].ravel()
+        level = np.sqrt((y[:len(y) // 120 * 120].reshape(-1, 120) ** 2).mean(1)); loud = np.flatnonzero(level > .006) # in steps of 5 ms
+        where = (loud - loud[0]) / (loud[-1] - loud[0]); rest = np.diff(loud)
+        first, second = (max(range(len(rest)), key=lambda i: rest[i] * (lo < where[i] < hi)) for lo, hi in ((.15, .45), (.5, .8))) # the two pauses
+        assert min(rest[first], rest[second]) > 13, name + ': no clear pause'
+        y = y[max(0, loud[first + 1] * 120 - 240):loud[second] * 120 + 1800]
         fade = min(1200, len(y)); y[-fade:] *= np.linspace(1, 0, fade)
         y *= min(.14 / np.sqrt(np.mean(y ** 2)), .92 / np.abs(y).max())
-        print(name, round(len(y) / 24000, 2), 's')
-        save('color-' + name, np.concatenate([np.zeros(2400), y]), 24000, '96k') # a breath first, so waking the sound never clips the word
+        print(name, round(len(y) / 24000, 2), 's, after a pause of', rest[first] * 5, 'and before one of', rest[second] * 5, 'ms')
+        save('say-' + name, np.concatenate([np.zeros(2400), y]), 24000, '96k') # a breath first, so waking the sound never clips the word

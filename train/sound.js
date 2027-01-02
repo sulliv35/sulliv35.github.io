@@ -4,7 +4,7 @@
      whistle.mp3  the choo-choo, kept in memory so it answers a press at once
      roar-*.mp3   one for each dinosaur, and truck-*.mp3 one for each monster truck, kept in memory too
      monster-*.mp3  the monster truck game's own music, engine and brakes, fetched when that game is picked
-     colors-ride.mp3, color-*.mp3  the color game's music and the nine spoken names, fetched the same way
+     colors-ride.mp3, say-*.mp3  the color game's music and the nine spoken names, fetched the same way
    The installed TV app carries its own copies. If a sound changes, give it a new file name. */
 var Sound = (function () {
   'use strict';
@@ -144,12 +144,12 @@ var Sound = (function () {
     if (useMemory) playFromMemory();
     else { ride.src = where(name); if (on && !asleep) roll(); }
     if (game === 'monster') load(['monster-engine', 'monster-brake']);
-    if (game === 'colors') load(Colors.names.map(function (n) { return 'color-' + n; }));
+    if (game === 'colors') load(Colors.names.map(function (n) { return 'say-' + n; }));
   }
   // Says a color's name, with the music a little lower while it speaks.
   var lifting;
   function say(color) {
-    rev(); play('color-' + color);
+    rev(); play('say-' + color);
     ride.volume = 0.4; clearTimeout(lifting); lifting = setTimeout(function () { ride.volume = 1; }, 2000);
   }
   function hush(yes) { // quiet at once while the menu is up
